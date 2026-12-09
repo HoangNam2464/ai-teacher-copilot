@@ -457,6 +457,17 @@ class QuizGeneratorPipeline:
             similarity_threshold=req.min_similarity,
         )
 
+        if not retrieval_response.chunks and (req.subject or req.grade_level):
+            retrieval_response = await search_similar_chunks(
+                query=search_query,
+                workspace_id=req.workspace_id,
+                document_ids=req.document_ids,
+                subject=None,
+                grade_level=None,
+                top_k=max(5, req.num_questions * 2),
+                similarity_threshold=req.min_similarity,
+            )
+
         # 3. Evidence sufficiency validation (Rule 7.7 & BE-017)
         validated_chunks = validate_retrieval_evidence(
             retrieval_response=retrieval_response,
