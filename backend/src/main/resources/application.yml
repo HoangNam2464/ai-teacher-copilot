@@ -19,6 +19,7 @@ spring:
       idle-timeout: 300000
       max-lifetime: 1800000
       connection-timeout: 20000
+      initialization-fail-timeout: 60000
       leak-detection-threshold: 60000
 
   # --- JPA ---
@@ -36,6 +37,8 @@ spring:
     enabled: true
     locations: classpath:db/migration
     baseline-on-migrate: true
+    connect-retries: 10
+    connect-retries-interval: 3
 
   # --- Mail (SMTP) ---
   mail:
