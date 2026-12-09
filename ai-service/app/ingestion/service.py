@@ -134,6 +134,21 @@ async def process_document_pipeline(document_id: str, workspace_id: str, minio_k
         ai_provider = get_ai_provider()
 
         async with async_session() as session:
+            # Fetch document curriculum metadata to propagate onto chunks (fix for QA-030)
+            doc_subject = None
+            doc_grade_level = None
+            doc_topic = None
+            try:
+                meta_res = await session.execute(
+                    sa_text("SELECT subject, grade_level, topic FROM documents WHERE id = :doc_id"),
+                    {"doc_id": doc_uuid}
+                )
+                meta_row = meta_res.first()
+                if meta_row:
+                    doc_subject, doc_grade_level, doc_topic = meta_row[0], meta_row[1], meta_row[2]
+            except Exception as meta_err:
+                logger.warn("document_metadata_fetch_skipped", doc_id=document_id, error=str(meta_err))
+
             # Delete any existing chunks for this document (idempotency)
             await session.execute(
                 sa_text("DELETE FROM document_chunks WHERE document_id = :doc_id"),
@@ -161,6 +176,11 @@ async def process_document_pipeline(document_id: str, workspace_id: str, minio_k
                     workspace_id=ws_uuid,
                     content=c.text,
                     chunk_index=c.chunk_index,
+                    source_page=getattr(c, "page_number", None) or getattr(c, "source_page", None),
+                    source_location=getattr(c, "section_heading", None),
+                    subject=doc_subject,
+                    grade_level=doc_grade_level,
+                    topic=doc_topic,
                     embedding=embedding
                 )
                 session.add(doc_chunk)
