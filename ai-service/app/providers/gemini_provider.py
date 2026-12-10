@@ -2,6 +2,7 @@ import json
 from typing import Any, Dict, List, Optional
 import google.generativeai as genai
 from google.api_core import exceptions as google_exceptions
+import httpx
 import pydantic
 
 from app.providers.base import BaseAIProvider
@@ -57,34 +58,43 @@ class GeminiProvider(BaseAIProvider):
         self._ensure_authenticated()
 
         try:
-            model = genai.GenerativeModel(self.model_name)
-
             # Combine system and user prompt with context if available inside <sources> tags (Rule 7.3)
             base_prompt = f"{system_prompt}\n\n{user_prompt}"
             full_prompt = self.format_prompt_with_sources(base_prompt, context_chunks)
-
-            # Use asynchronous generation to prevent blocking the event loop
-            response = await model.generate_content_async(
-                full_prompt,
-                generation_config=genai.GenerationConfig(
-                    response_mime_type="application/json",
-                    response_schema=response_schema,
-                ),
-            )
-
-            if not response.text:
+            model = self.model_name.removeprefix("models/")
+            # The legacy SDK converts schemas to a protobuf that rejects Pydantic defaults.
+            async with httpx.AsyncClient(timeout=90) as client:
+                response = await client.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                    headers={"x-goog-api-key": self.api_key},
+                    json={
+                        "contents": [{"parts": [{"text": full_prompt}]}],
+                        "generationConfig": {
+                            "responseMimeType": "application/json",
+                            "responseJsonSchema": response_schema.model_json_schema(),
+                        },
+                    },
+                )
+            response.raise_for_status()
+            candidates = response.json().get("candidates") or []
+            parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
+            output_text = "".join(part.get("text", "") for part in parts if not part.get("thought"))
+            if not output_text.strip():
                 raise InvalidRequestError("Gemini returned empty response text.", provider="gemini")
 
-            return response_schema.model_validate_json(response.text)
+            return response_schema.model_validate_json(output_text)
 
-        except google_exceptions.PermissionDenied as e:
-            raise AuthenticationError(f"Gemini authentication failed: {e}", provider="gemini", original_error=e)
-        except google_exceptions.ResourceExhausted as e:
-            raise RateLimitError(f"Gemini quota/rate limit exceeded: {e}", provider="gemini", original_error=e)
-        except google_exceptions.InvalidArgument as e:
-            raise InvalidRequestError(f"Gemini invalid argument: {e}", provider="gemini", original_error=e)
-        except google_exceptions.GoogleAPIError as e:
-            raise ServiceUnavailableError(f"Gemini API service error: {e}", provider="gemini", original_error=e)
+        except httpx.HTTPStatusError as e:
+            status_code = e.response.status_code
+            error_type = {
+                400: InvalidRequestError,
+                401: AuthenticationError,
+                403: AuthenticationError,
+                429: RateLimitError,
+            }.get(status_code, ServiceUnavailableError)
+            raise error_type(f"Gemini generation returned HTTP {status_code}.", provider="gemini", original_error=e) from e
+        except httpx.RequestError as e:
+            raise ServiceUnavailableError("Gemini generation request failed.", provider="gemini", original_error=e) from e
         except (json.JSONDecodeError, pydantic.ValidationError) as e:
             raise InvalidRequestError(
                 f"Failed to validate Gemini structured output against schema: {e}",
