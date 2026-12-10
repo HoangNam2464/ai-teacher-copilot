@@ -212,7 +212,7 @@ public class GenerationIntegrationTest {
         assertThat(saved.getSubject()).isEqualTo("Toán");
         assertThat(saved.getGradeLevel()).isEqualTo("10");
         assertThat(saved.getTopic()).isEqualTo("Véc tơ");
-        assertThat(saved.getModelUsed()).isEqualTo("gemini-1.5-flash");
+        assertThat(saved.getModelUsed()).isEqualTo("gemini-3.5-flash");
         assertThat(saved.getGenerationTimeMs()).isNotNull();
 
         // Assert citation persistence
@@ -268,7 +268,7 @@ public class GenerationIntegrationTest {
                 .version(1)
                 .contentData(Map.of("topic", "Cũ", "sections", List.of("Phần mở đầu")))
                 .promptInput("Tạo giáo án")
-                .modelUsed("gemini-1.5-flash")
+                .modelUsed("gemini-3.5-flash")
                 .generationTimeMs(1200)
                 .build());
 
@@ -620,7 +620,7 @@ public class GenerationIntegrationTest {
         assertThat(saved.getSubject()).isEqualTo("Toán");
         assertThat(saved.getGradeLevel()).isEqualTo("10");
         assertThat(saved.getTopic()).isEqualTo("Véc tơ");
-        assertThat(saved.getModelUsed()).isEqualTo("gemini-1.5-flash");
+        assertThat(saved.getModelUsed()).isEqualTo("gemini-3.5-flash");
         assertThat(saved.getGenerationTimeMs()).isNotNull();
 
         // Verify contentData structure contains questions

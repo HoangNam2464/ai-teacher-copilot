@@ -79,7 +79,7 @@ flowchart TD
     end
 
     subgraph AIProviders ["☁️ LLM Providers"]
-        LLM["Gemini 2.5 / OpenAI GPT-4o\n(Provider Abstraction)"]
+        LLM["Gemini 3.5 Flash / OpenAI GPT-4o\n(Provider Abstraction)"]
     end
 
     FE -->|REST API + JWT| SB
@@ -307,7 +307,7 @@ flowchart TD
 
     subgraph Generation ["3️⃣ Prompt & Generation (FastAPI)"]
         VSEARCH --> PROMPT["Prompt Orchestration\n• System Instructions\n• < sources > Untrusted Chunks </ sources >"]
-        PROMPT --> LLM["LLM Provider\n(Gemini 2.5 / GPT-4o)"]
+        PROMPT --> LLM["LLM Provider\n(Gemini 3.5 Flash / GPT-4o)"]
         LLM --> VALIDATE["Pydantic v2 Schema Validation\n(LessonPlanOutput / QuizOutput)"]
         VALIDATE --> CITE["Citation Resolver\n(source_chunk_ids → Doc + Page)"]
     end

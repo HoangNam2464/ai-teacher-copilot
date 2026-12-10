@@ -20,10 +20,18 @@ class GeminiProvider(BaseAIProvider):
     Supports asynchronous structured generation and dense vector embeddings.
     """
 
-    def __init__(self, api_key: str = "", model_name: str = "gemini-1.5-flash"):
+    def __init__(
+        self,
+        api_key: str = "",
+        model_name: str = "gemini-3.5-flash",
+        embedding_model: str = "gemini-embedding-001",
+        embedding_dimension: int = 768,
+    ):
         super().__init__()
         self.api_key = api_key.strip() if api_key else ""
         self.model_name = model_name
+        self.embedding_model = f"models/{embedding_model.removeprefix('models/')}"
+        self.embedding_dimension = embedding_dimension
         if self.api_key:
             genai.configure(api_key=self.api_key)
 
@@ -100,10 +108,10 @@ class GeminiProvider(BaseAIProvider):
                 if not text.strip():
                     raise InvalidRequestError("Cannot generate embedding for empty text", provider="gemini")
                 result = await genai.embed_content_async(
-                    model="models/gemini-embedding-001",
+                    model=self.embedding_model,
                     content=text,
                     task_type="retrieval_document",
-                    output_dimensionality=768,
+                    output_dimensionality=self.embedding_dimension,
                 )
                 embeddings.append(result["embedding"])
             return embeddings

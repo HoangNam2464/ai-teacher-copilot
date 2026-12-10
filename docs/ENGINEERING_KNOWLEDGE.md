@@ -52,7 +52,7 @@ The highest-value engineering patterns in AI Teacher Copilot are not isolated pr
                │  LLM API Calls
 ┌──────────────▼──────────────┐
 │   LLM Providers             │
-│   (Gemini 2.5 / GPT-4o)     │
+│   (Gemini 3.5 Flash / GPT-4o)     │
 └─────────────────────────────┘
 ```
 

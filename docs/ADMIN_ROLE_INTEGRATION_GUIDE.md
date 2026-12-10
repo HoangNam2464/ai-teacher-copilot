@@ -71,7 +71,7 @@ public class AdminController {
     // 3. Trạng thái kết nối các dịch vụ ngoại vi (Health Check)
     @GetMapping("/system/health")
     public ResponseEntity<SystemHealthResponse> getSystemHealth();
-    // Trả về: { postgres: "UP", pgvector: "UP", minio: "UP", aiService: "UP", activeModel: "Gemini 1.5 Pro" }
+    // Trả về: { postgres: "UP", pgvector: "UP", minio: "UP", aiService: "UP", activeModel: "Gemini 3.5 Flash" }
 
     // 4. Báo cáo số liệu tổng quan & RAG Telemetry
     @GetMapping("/metrics")
@@ -136,7 +136,7 @@ Gồm 3 Tab con đơn giản, tái sử dụng các component CSS có sẵn:
    - 4 Card trạng thái Xanh/Đỏ:
      - 🗄️ PostgreSQL + pgvector (Sẵn sàng / Connected).
      - 📦 MinIO Object Storage (Bucket `documents` Sẵn sàng).
-     - 🤖 AI Service (FastAPI) & Gemini 1.5 Pro (API Key Valid).
+     - 🤖 AI Service (FastAPI) & Gemini 3.5 Flash (API Key Valid).
      - ⚡ Latency trung bình hệ thống: ~120ms.
 3. **Tab 3: Giám sát RAG & Số liệu (Telemetry & Metrics)**:
    - Thẻ thống kê: Tổng tài liệu đã phân tích, Tổng giáo án đã soạn, Tổng đề thi đã tạo.

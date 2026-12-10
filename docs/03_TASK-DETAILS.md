@@ -791,7 +791,7 @@ Kiểm thử băm chunk trên các giáo trình thực tế có định dạng p
 - **Dependencies:** is blocked by ATC-206
 
 **Description:**
-Tích hợp sinh vector embedding 768 chiều qua Google Gemini text-embedding-004.
+Tích hợp sinh vector embedding 768 chiều qua Google Gemini gemini-embedding-001.
 
 **Acceptance Criteria:**
 Sinh vector embedding chuẩn 768 chiều cho từng text chunk theo batch hiệu quả.

@@ -62,7 +62,9 @@ class AIProviderFactory:
         elif target == "gemini":
             instance = GeminiProvider(
                 api_key=settings.GEMINI_API_KEY,
-                model_name=getattr(settings, "GEMINI_MODEL", "gemini-1.5-flash"),
+                model_name=settings.GEMINI_MODEL,
+                embedding_model=settings.GEMINI_EMBEDDING_MODEL,
+                embedding_dimension=settings.EMBEDDING_DIMENSION,
             )
         elif target == "mock":
             instance = MockAIProvider(

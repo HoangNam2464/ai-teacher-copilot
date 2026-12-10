@@ -23,7 +23,8 @@ class Settings(BaseSettings):
     AI_FALLBACK_PROVIDER: str = ""
     OPENAI_API_KEY: str = ""
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-1.5-flash"
+    GEMINI_MODEL: str = "gemini-3.5-flash"
+    GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-001"
     OPENAI_MODEL: str = "gpt-4o-mini"
     EMBEDDING_DIMENSION: int = 768
 
