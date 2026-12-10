@@ -12,6 +12,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.reactive.function.client.WebClient;
 
@@ -112,6 +114,17 @@ public class DocumentService {
         final java.util.UUID savedDocId = doc.getId();
         log.info("Document uploaded: {} -> {}", savedDocId, objectKey);
 
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                triggerIngestion(savedDocId, workspaceId, objectKey);
+            }
+        });
+
+        return DocumentDto.UploadResponse.fromEntity(doc);
+    }
+
+    private void triggerIngestion(UUID savedDocId, UUID workspaceId, String objectKey) {
         aiServiceWebClient.post()
                 .uri(uriBuilder -> uriBuilder.path("/ingestion/process")
                         .queryParam("document_id", savedDocId)
@@ -122,8 +135,6 @@ public class DocumentService {
                 .bodyToMono(Void.class)
                 .doOnSuccess(v -> log.info("Successfully triggered AI processing for document: {}", savedDocId))
                 .subscribe(v -> {}, e -> log.warn("AI service trigger completed with error: {}", e.getMessage()));
-
-        return DocumentDto.UploadResponse.fromEntity(doc);
     }
 
     @Transactional(readOnly = true)

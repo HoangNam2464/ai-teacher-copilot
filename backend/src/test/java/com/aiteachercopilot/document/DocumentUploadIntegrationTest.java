@@ -16,10 +16,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.reactive.function.client.WebClient;
+import reactor.core.publisher.Mono;
 
 import java.util.List;
 
@@ -60,6 +65,15 @@ public class DocumentUploadIntegrationTest {
 
     @MockBean
     private MinioClient minioClient;
+
+    @SpyBean
+    private WebClient aiServiceWebClient;
+
+    @Autowired
+    private DocumentService documentService;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     private User teacherA;
     private User teacherB;
@@ -123,6 +137,22 @@ public class DocumentUploadIntegrationTest {
     @Nested
     @DisplayName("Scenario 1: Valid File Uploads & Metadata Persistence")
     class ValidUploadTests {
+
+        @Test
+        void dispatchesIngestionOnlyAfterTheUploadCommits() {
+            WebClient.RequestBodyUriSpec request = mock(WebClient.RequestBodyUriSpec.class, RETURNS_DEEP_STUBS);
+            when(request.uri(any(java.util.function.Function.class)).retrieve().bodyToMono(Void.class))
+                    .thenReturn(Mono.empty());
+            doReturn(request).when(aiServiceWebClient).post();
+            MockMultipartFile file = new MockMultipartFile("file", "lesson.txt", "text/plain", new byte[]{'a'});
+
+            new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+                documentService.upload(workspaceA.getId(), teacherA.getId(), file, "Toán", "10", "Véc tơ");
+                verify(aiServiceWebClient, never()).post();
+            });
+
+            verify(aiServiceWebClient).post();
+        }
 
         @Test
         @DisplayName("Should upload valid PDF file successfully, save to MinIO and persist metadata (HTTP 201)")
