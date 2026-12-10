@@ -176,7 +176,7 @@ public class CitationIntegrationTest {
                 .version(1)
                 .contentData(Map.of("title", "Giáo án Toán"))
                 .promptInput("Tạo giáo án khảo sát hàm số")
-                .modelUsed("gemini-1.5-flash")
+                .modelUsed("gemini-3.5-flash")
                 .generationTimeMs(1500)
                 .build());
 

@@ -499,7 +499,7 @@ Dependencies: is blocked by ATC-206
 Deliverable: embeddings.py in ai-service
 
 Description:
-Tích hợp sinh vector embedding 768 chiều qua Google Gemini text-embedding-004.
+Tích hợp sinh vector embedding 768 chiều qua Google Gemini gemini-embedding-001.
 
 Acceptance Criteria:
 Sinh vector embedding chuẩn 768 chiều cho từng text chunk theo batch hiệu quả.",,,,,,,,,,,,,,,Sprint 2 - Auth & Ingestion,,,Backend,,Done,

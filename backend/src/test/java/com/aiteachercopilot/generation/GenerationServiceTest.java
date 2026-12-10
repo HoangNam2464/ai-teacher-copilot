@@ -147,7 +147,7 @@ public class GenerationServiceTest {
                 .promptInput("Nhấn mạnh ứng dụng thực tế")
                 .reviewStatus("DRAFT")
                 .version(1)
-                .modelUsed("gemini-1.5-flash")
+                .modelUsed("gemini-3.5-flash")
                 .generationTimeMs(120)
                 .createdAt(Instant.now())
                 .build();
@@ -188,7 +188,7 @@ public class GenerationServiceTest {
         assertThat(captured.getContentType()).isEqualTo("LESSON_PLAN");
         assertThat(captured.getReviewStatus()).isEqualTo("DRAFT");
         assertThat(captured.getVersion()).isEqualTo(1);
-        assertThat(captured.getModelUsed()).isEqualTo("gemini-1.5-flash");
+        assertThat(captured.getModelUsed()).isEqualTo("gemini-3.5-flash");
         assertThat(captured.getGenerationTimeMs()).isNotNull();
 
         // Verify citation persistence
@@ -517,7 +517,7 @@ public class GenerationServiceTest {
                 .promptInput("Tập trung vào định luật Newton")
                 .reviewStatus("DRAFT")
                 .version(1)
-                .modelUsed("gemini-1.5-flash")
+                .modelUsed("gemini-3.5-flash")
                 .generationTimeMs(200)
                 .createdAt(Instant.now())
                 .build();
@@ -564,7 +564,7 @@ public class GenerationServiceTest {
         assertThat(captured.getTopic()).isEqualTo("Động lực học chất điểm");
         assertThat(captured.getReviewStatus()).isEqualTo("DRAFT");
         assertThat(captured.getVersion()).isEqualTo(1);
-        assertThat(captured.getModelUsed()).isEqualTo("gemini-1.5-flash");
+        assertThat(captured.getModelUsed()).isEqualTo("gemini-3.5-flash");
         assertThat(captured.getGenerationTimeMs()).isNotNull();
         assertThat(captured.getPromptInput()).isEqualTo("Tập trung vào định luật Newton");
 
@@ -1182,7 +1182,7 @@ public class GenerationServiceTest {
                 .promptInput("Ma trận đánh giá bài tập nhóm")
                 .reviewStatus("DRAFT")
                 .version(1)
-                .modelUsed("gemini-1.5-flash")
+                .modelUsed("gemini-3.5-flash")
                 .generationTimeMs(150)
                 .createdAt(Instant.now())
                 .build();

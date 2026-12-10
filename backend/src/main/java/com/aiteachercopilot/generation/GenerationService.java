@@ -8,6 +8,7 @@ import com.aiteachercopilot.workspace.Workspace;
 import com.aiteachercopilot.workspace.WorkspaceService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,11 +32,16 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class GenerationService {
 
+    private static final String DEFAULT_GEMINI_MODEL = "gemini-3.5-flash";
+
     private final WorkspaceService workspaceService;
     private final WebClient aiServiceWebClient;
     private final GeneratedContentRepository generatedContentRepository;
     private final DocumentChunkRepository documentChunkRepository;
     private final ContentCitationRepository contentCitationRepository;
+
+    @Value("${GEMINI_MODEL:" + DEFAULT_GEMINI_MODEL + "}")
+    private String geminiModel = DEFAULT_GEMINI_MODEL;
 
     /**
      * Generates a curriculum-grounded structured lesson plan via FastAPI,
@@ -106,7 +112,7 @@ public class GenerationService {
                         : req.getTopic())
                 .reviewStatus("DRAFT")
                 .version(1)
-                .modelUsed("gemini-1.5-flash")
+                .modelUsed(geminiModel)
                 .generationTimeMs((int) durationMs)
                 .build();
 
@@ -245,7 +251,7 @@ public class GenerationService {
                         : req.getTopic())
                 .reviewStatus("DRAFT")
                 .version(1)
-                .modelUsed("gemini-1.5-flash")
+                .modelUsed(geminiModel)
                 .generationTimeMs((int) durationMs)
                 .build();
 
@@ -410,7 +416,7 @@ public class GenerationService {
                         : req.getTopic())
                 .reviewStatus("DRAFT")
                 .version(1)
-                .modelUsed("gemini-1.5-flash")
+                .modelUsed(geminiModel)
                 .generationTimeMs((int) durationMs)
                 .build();
 
@@ -626,7 +632,7 @@ public class GenerationService {
                 .reviewStatus("DRAFT")
                 .version(nextVersion)
                 .parentId(rootParentId)
-                .modelUsed(parent.getModelUsed() != null ? parent.getModelUsed() : "gemini-1.5-flash")
+                .modelUsed(parent.getModelUsed() != null ? parent.getModelUsed() : geminiModel)
                 .build();
 
         newContent = generatedContentRepository.save(newContent);
