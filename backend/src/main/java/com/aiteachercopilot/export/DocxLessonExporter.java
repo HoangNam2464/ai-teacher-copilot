@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -156,7 +157,9 @@ public class DocxLessonExporter {
         subTitlePara.setSpacingAfter(240);
         XWPFRun subTitleRun = subTitlePara.createRun();
         String displayTopic = (title != null && !title.isBlank()) ? title : topic;
-        subTitleRun.setText("BÀI DẠY: " + displayTopic.toUpperCase());
+        String heading = displayTopic.strip().toUpperCase(Locale.ROOT);
+        String lessonPrefix = "BÀI DẠY:";
+        subTitleRun.setText(heading.startsWith(lessonPrefix) ? heading : lessonPrefix + " " + heading);
         subTitleRun.setFontFamily(FONT_FAMILY);
         subTitleRun.setFontSize(13);
         subTitleRun.setBold(true);

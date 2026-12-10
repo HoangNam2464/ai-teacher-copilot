@@ -199,4 +199,16 @@ class DocxLessonExporterTest {
             assertThat(fullText).contains("Mục tiêu chỉnh sửa 1");
         }
     }
+
+    @Test
+    void keepsASingleLessonPrefixWhenTheGeneratedTitleAlreadyIncludesIt() throws IOException {
+        byte[] bytes = exporter.exportLessonPlan(
+                testContent, Map.of("title", "Bài dạy: Định lý Pytago"), null, false, testTeacher);
+
+        try (XWPFDocument document = new XWPFDocument(new ByteArrayInputStream(bytes))) {
+            assertThat(document.getParagraphs().stream().map(XWPFParagraph::getText).toList())
+                    .contains("BÀI DẠY: ĐỊNH LÝ PYTAGO")
+                    .noneMatch(text -> text.startsWith("BÀI DẠY: BÀI DẠY:"));
+        }
+    }
 }
