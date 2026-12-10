@@ -14,11 +14,11 @@ import json
 from typing import Any, Dict, List, Optional
 from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
+import httpx
 from httpx import ASGITransport, AsyncClient
 from pydantic import BaseModel
 
 import openai
-from google.api_core import exceptions as google_exceptions
 
 from app.core.config import settings
 from app.main import app
@@ -147,19 +147,18 @@ class TestGeminiGenerationQA016:
     async def test_gemini_structured_generation_with_schema(self):
         """TC-PROV-06: Gemini provider generates structured output conforming to Pydantic schema."""
         provider = GeminiProvider(api_key="valid-test-key-gemini")
-        mock_response = MagicMock()
-        mock_response.text = json.dumps({
+        output = {
             "title": "Hàm số bậc hai",
             "grade": "10",
             "duration_minutes": 45,
             "objectives": ["Khảo sát sự biến thiên", "Vẽ đồ thị parabol"],
-        })
-
-        with patch("google.generativeai.GenerativeModel") as mock_model_cls:
-            mock_model = MagicMock()
-            mock_model.generate_content_async = AsyncMock(return_value=mock_response)
-            mock_model_cls.return_value = mock_model
-
+        }
+        response = httpx.Response(
+            200,
+            json={"candidates": [{"content": {"parts": [{"text": json.dumps(output)}]}}]},
+            request=httpx.Request("POST", "https://generativelanguage.googleapis.com"),
+        )
+        with patch.object(httpx.AsyncClient, "post", new=AsyncMock(return_value=response)):
             result = await provider.generate_structured_output(
                 system_prompt="Bạn là giáo viên chuyên nghiệp",
                 user_prompt="Soạn bài Hàm số bậc hai",
@@ -175,19 +174,18 @@ class TestGeminiGenerationQA016:
     async def test_gemini_sources_boundary_enforcement(self):
         """TC-PROV-07: Gemini prompt strictly encloses context in <sources>...</sources> boundary."""
         provider = GeminiProvider(api_key="valid-test-key-gemini")
-        mock_response = MagicMock()
-        mock_response.text = json.dumps({
+        output = {
             "title": "Tích vô hướng",
             "grade": "10",
             "duration_minutes": 45,
             "objectives": ["Định nghĩa tích vô hướng"],
-        })
-
-        with patch("google.generativeai.GenerativeModel") as mock_model_cls:
-            mock_model = MagicMock()
-            mock_model.generate_content_async = AsyncMock(return_value=mock_response)
-            mock_model_cls.return_value = mock_model
-
+        }
+        response = httpx.Response(
+            200,
+            json={"candidates": [{"content": {"parts": [{"text": json.dumps(output)}]}}]},
+            request=httpx.Request("POST", "https://generativelanguage.googleapis.com"),
+        )
+        with patch.object(httpx.AsyncClient, "post", new=AsyncMock(return_value=response)) as post:
             context = [{"chunk_id": "c100", "content": "Tài liệu Hình học 10 chương Véc-tơ"}]
             await provider.generate_structured_output(
                 system_prompt="System instructions",
@@ -196,7 +194,7 @@ class TestGeminiGenerationQA016:
                 context_chunks=context,
             )
 
-            prompt_arg = mock_model.generate_content_async.call_args[0][0]
+            prompt_arg = post.call_args.kwargs["json"]["contents"][0]["parts"][0]["text"]
             assert "<sources>" in prompt_arg
             assert "</sources>" in prompt_arg
             assert "Tài liệu Hình học 10 chương Véc-tơ" in prompt_arg
@@ -332,36 +330,16 @@ class TestProviderFailureAndFallbackQA016:
     """AC-4: Provider failure được xử lý đúng & API Error Fallback"""
 
     @pytest.mark.asyncio
-    async def test_gemini_sdk_exceptions_mapped_to_unified_errors(self):
-        """TC-PROV-14: Gemini SDK exceptions mapped to RateLimitError and ServiceUnavailableError."""
+    @pytest.mark.parametrize(("status", "error"), [(429, RateLimitError), (503, ServiceUnavailableError)])
+    async def test_gemini_sdk_exceptions_mapped_to_unified_errors(self, status, error):
+        """TC-PROV-14: Gemini errors map to RateLimitError and ServiceUnavailableError."""
         provider = GeminiProvider(api_key="valid-test-key")
-
-        # Quota exceeded -> RateLimitError
-        with patch("google.generativeai.GenerativeModel") as mock_model_cls:
-            mock_model = MagicMock()
-            mock_model.generate_content_async = AsyncMock(
-                side_effect=google_exceptions.ResourceExhausted("Rate limit exceeded")
-            )
-            mock_model_cls.return_value = mock_model
-
-            with pytest.raises(RateLimitError) as exc_info:
-                await provider.generate_structured_output(
-                    system_prompt="S", user_prompt="U", response_schema=SampleLessonPlanSchema
-                )
-            assert exc_info.value.provider == "gemini"
-
-        # Service down -> ServiceUnavailableError
-        with patch("google.generativeai.GenerativeModel") as mock_model_cls:
-            mock_model = MagicMock()
-            mock_model.generate_content_async = AsyncMock(
-                side_effect=google_exceptions.GoogleAPIError("Service temporarily unavailable")
-            )
-            mock_model_cls.return_value = mock_model
-
-            with pytest.raises(ServiceUnavailableError) as exc_info:
-                await provider.generate_structured_output(
-                    system_prompt="S", user_prompt="U", response_schema=SampleLessonPlanSchema
-                )
+        response = httpx.Response(
+            status, request=httpx.Request("POST", "https://generativelanguage.googleapis.com"),
+        )
+        with patch.object(httpx.AsyncClient, "post", new=AsyncMock(return_value=response)):
+            with pytest.raises(error) as exc_info:
+                await provider.generate_structured_output("S", "U", SampleLessonPlanSchema)
             assert exc_info.value.provider == "gemini"
 
     @pytest.mark.asyncio
