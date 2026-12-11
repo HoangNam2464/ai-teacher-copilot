@@ -96,13 +96,20 @@ services:
     depends_on:
       minio:
         condition: service_healthy
-    entrypoint: >
-      /bin/sh -c "
-      mc alias set local http://minio:9000 ${MINIO_ACCESS_KEY:-minioadmin} ${MINIO_SECRET_KEY};
-      mc mb --ignore-existing local/${MINIO_BUCKET_DOCUMENTS:-documents};
-      mc mb --ignore-existing local/${MINIO_BUCKET_EXPORTS:-exports};
-      exit 0;
-      "
+    environment:
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?MINIO_SECRET_KEY is required}
+      MINIO_BUCKET_DOCUMENTS: ${MINIO_BUCKET_DOCUMENTS:-documents}
+      MINIO_BUCKET_EXPORTS: ${MINIO_BUCKET_EXPORTS:-exports}
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        mc alias set local http://minio:9000 "$$MINIO_ACCESS_KEY" "$$MINIO_SECRET_KEY"
+        mc mb --ignore-existing "local/$$MINIO_BUCKET_DOCUMENTS"
+        mc mb --ignore-existing "local/$$MINIO_BUCKET_EXPORTS"
+        mc ls "local/$$MINIO_BUCKET_DOCUMENTS" >/dev/null
+        mc ls "local/$$MINIO_BUCKET_EXPORTS" >/dev/null
     networks:
       - atc-network
 
