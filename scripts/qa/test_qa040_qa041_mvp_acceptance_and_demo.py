@@ -11,6 +11,7 @@ Executes 100% live through the Production HTTPS Nginx Gateway (`https://localhos
 import argparse
 import io
 import json
+import os
 import subprocess
 import sys
 import time
@@ -24,13 +25,16 @@ import urllib3
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-HTTPS_BASE = "https://localhost"
+HTTPS_BASE = os.environ.get("ATC_QA_HTTPS_BASE", "https://localhost").rstrip("/")
+POSTGRES_CONTAINER = os.environ.get("ATC_QA_POSTGRES_CONTAINER", "atc-prod-postgres")
+POSTGRES_DB = os.environ.get("ATC_QA_POSTGRES_DB", "aiteachercopilot")
+POSTGRES_USER = os.environ.get("ATC_QA_POSTGRES_USER", "aiteacher")
 API_BASE = f"{HTTPS_BASE}/api"
 
 
 def post_with_gemini_retry(url: str, headers: dict, payload: dict, retries: int = 4) -> requests.Response:
     resp = None
-    for attempt in range(retries):
+    for attempt in range(min(retries, max(1, int(os.environ.get("ATC_QA_LLM_ATTEMPTS", "4"))))):
         resp = requests.post(url, headers=headers, json=payload, verify=False, timeout=120)
         if resp.status_code not in (429, 502, 503):
             return resp
@@ -41,8 +45,8 @@ def post_with_gemini_retry(url: str, headers: dict, payload: dict, retries: int 
 def activate_user(email: str):
     subprocess.run(
         [
-            "docker", "exec", "atc-prod-postgres", "psql",
-            "-U", "aiteacher", "-d", "aiteachercopilot",
+            "docker", "exec", POSTGRES_CONTAINER, "psql",
+            "-v", "ON_ERROR_STOP=1", "-U", POSTGRES_USER, "-d", POSTGRES_DB,
             "-c", f"UPDATE users SET is_active = true WHERE email = '{email}';",
         ],
         check=True,
