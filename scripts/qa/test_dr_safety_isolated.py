@@ -73,7 +73,7 @@ try:
     docker("run", "-d", "--name", pg, "--network", network,
            "-e", "POSTGRES_USER=tester", "-e", "POSTGRES_PASSWORD=fixture-password-123",
            "-e", "POSTGRES_DB=fixture", "pgvector/pgvector:pg16")
-    wait(lambda: docker("exec", pg, "pg_isready", "-U", "tester", "-d", "fixture", ok=False))
+    wait(lambda: docker("exec", "-e", "PGPASSWORD=fixture-password-123", pg, "psql", "-h", "127.0.0.1", "-U", "tester", "-d", "fixture", "-c", "SELECT 1", ok=False, env_override=env))
     sql("fixture", "CREATE EXTENSION vector; " + " ".join(
         f"CREATE TABLE {t}(id int PRIMARY KEY); INSERT INTO {t} VALUES (1);"
         for t in ("users", "workspaces", "documents", "document_chunks", "generated_contents", "content_citations")
@@ -89,7 +89,7 @@ try:
     check("MinIO init is idempotent", mc(alias(minio) + init).returncode == 0)
     mc(alias(minio) + "printf 'isolated-fixture' | mc pipe local/documents/fixture.txt")
     for c in (edge, be, ai):
-        docker("run", "-d", "--name", c, "alpine:3.20", "sleep", "600")
+        docker("run", "-d", "--name", c, "alpine:3.20", "sh", "-c", "trap \"exit 0\" TERM INT; while :; do sleep 1; done")
     # Repository-relative temp dir avoids Windows/Git Bash path conversion.
     with tempfile.TemporaryDirectory(prefix=".dr-safety-", dir=ROOT) as tmp:
         rel = Path(tmp).name
