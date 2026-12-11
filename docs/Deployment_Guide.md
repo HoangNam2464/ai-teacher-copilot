@@ -22,6 +22,8 @@ flowchart LR
     AI -- "HTTPS Outbound" --> GEMINI["Google Gemini / OpenAI API"]
 ```
 
+> **Giới hạn topology**: Đây là triển khai single-host, một backend và một PostgreSQL. Restart policy và backup/restore không phải failover HA; không mô tả cấu hình này là hai web server/hai database độc lập. Kiến trúc HA cần triển khai và nghiệm thu riêng.
+
 ### Đặc tính an toàn Production (`[OPS-007]`, `[OPS-008]`, `[OPS-009]`):
 - **Cô lập cổng mạng tuyệt đối**: `postgres`, `minio`, `ai-service` và `backend` dùng `expose` nội bộ, **0 cổng mở ra host/Internet**. Chỉ duy nhất `atc-prod-nginx` mở cổng `80` (tự động `301` sang HTTPS) và `443` (TLS 1.2/1.3).
 - **Non-Root Containers & Multi-Stage Builds**:
@@ -103,7 +105,7 @@ docker stats --no-stream atc-prod-nginx atc-prod-backend atc-prod-ai-service atc
 ```
 
 ### Sao lưu & Khôi phục dữ liệu (`[OPS-010]`, `[OPS-011]`)
-- **Sao lưu ngay lập tức**: `./scripts/backup/backup_db.sh ./backups`
+- **Sao lưu trong cửa sổ bảo trì đã duyệt**: `ALLOW_MAINTENANCE_DOWNTIME=true ./scripts/backup/backup_db.sh ./backups` (tạm dừng writer/MinIO, sau đó khởi động lại và đợi health check; không chạy trong thời gian demo).
 - **Khôi phục thảm họa**: Xem quy trình chi tiết từng bước tại [Disaster_Recovery_Runbook.md](file:///d:/DU_AN_2026/Python/ai-teacher-copilot/docs/Disaster_Recovery_Runbook.md).
 
 ### Xử lý sự cố nhanh
