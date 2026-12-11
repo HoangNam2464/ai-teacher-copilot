@@ -10,10 +10,13 @@ SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
 BACKUP_DIR=/var/backups/ai-teacher-copilot
 RETENTION_DAYS=14
+# Enable only after approving a daily maintenance window.
+ALLOW_MAINTENANCE_DOWNTIME=true
 POSTGRES_CONTAINER=atc-prod-postgres
 MINIO_CONTAINER=atc-prod-minio
 POSTGRES_DB=aiteachercopilot
 POSTGRES_USER=aiteacher
 
+# Maintenance window: writers and MinIO are stopped and restarted by the script.
 # Execute full PostgreSQL (pgvector) + MinIO backup daily at 02:00 UTC (09:00 ICT)
 0 2 * * * root cd /opt/ai-teacher-copilot && /opt/ai-teacher-copilot/scripts/backup/backup_db.sh /var/backups/ai-teacher-copilot >> /var/log/atc-backup.log 2>&1
