@@ -3,7 +3,7 @@ QA-038: Live Database (PostgreSQL + pgvector) & MinIO Backup Integrity and Disas
 Executes `scripts/backup/backup_db.sh` and `scripts/backup/restore_db.sh` against the live `atc-prod` stack:
   1. Seeds real curriculum document + 768-dim Gemini pgvector embeddings + Gemini Lesson Plan + Citations via https://localhost/api.
   2. Runs `backup_db.sh` to create compressed `.sql.gz`, `minio_objects_*.tar.gz`, `SHA256SUMS.txt`, and `backup_manifest.json`.
-  3. Runs `restore_db.sh` into a brand-new clean database `aiteachercopilot_dr_verify` and clean MinIO restore folder `/tmp/dr_minio_verify`.
+  3. Runs `restore_db.sh` into a brand-new clean database `aiteachercopilot_dr_verify` and dedicated empty MinIO volume.
   4. Verifies 100% row count match, pgvector HNSW index presence & cosine similarity query accuracy, and restored MinIO object SHA-256 match.
 """
 
@@ -70,6 +70,8 @@ def run_qa038() -> dict:
     email = f"qa038.dr.{suffix}@aiteacher.edu.vn"
     password = "Qa038!Password2026"
     dr_db = f"atc_dr_verify_{suffix}"
+    ephem_vol = f"atc_dr_vol_{suffix}"
+    ephem_minio = f"atc-dr-minio-{suffix}"
     rel_backup_dir = f".qa038_tmp_backup_{suffix}"
     tmp_backup_root = ROOT_DIR / rel_backup_dir
     tmp_backup_root.mkdir(parents=True, exist_ok=True)
@@ -165,10 +167,16 @@ def run_qa038() -> dict:
         run_dir = run_dirs[0]
         manifest = json.loads((run_dir / "backup_manifest.json").read_text(encoding="utf-8"))
 
-        # 3. Execute restore_db.sh into a clean database `dr_db` and clean MinIO restore path `/data/.dr_restore_<suffix>` (inside shared /data volume)
-        dr_minio_rel = f".dr_restore_{suffix}"
-        env["MINIO_TARGET_PATH"] = f"/data/{dr_minio_rel}"
+        # 3. Restore to an explicit new database and unattached empty volume.
+        subprocess.run(["docker", "volume", "create", ephem_vol], check=True, capture_output=True)
+        env["MINIO_TARGET_VOLUME"] = ephem_vol
         env["RESTORE_MINIO"] = "true"
+        # Reject ambiguous targets before performing any database writes.
+        rejected = subprocess.run(
+            [bash_bin, "scripts/backup/restore_db.sh", f"./{rel_backup_dir}/{run_dir.name}"],
+            cwd=str(ROOT_DIR), env=env, capture_output=True, text=True,
+        )
+        record("DR-07_missing_target_rejected", rejected.returncode != 0, f"rc={rejected.returncode}")
         r_res = subprocess.run(
             [bash_bin, "scripts/backup/restore_db.sh", f"./{rel_backup_dir}/{run_dir.name}", dr_db],
             cwd=str(ROOT_DIR),
@@ -181,6 +189,13 @@ def run_qa038() -> dict:
             r_res.returncode == 0,
             f"rc={r_res.returncode}, stderr={r_res.stderr[:120] if r_res.returncode != 0 else 'ok'}",
         )
+
+        assert r_res.returncode == 0, r_res.stderr
+        repeated = subprocess.run(
+            [bash_bin, "scripts/backup/restore_db.sh", f"./{rel_backup_dir}/{run_dir.name}", dr_db],
+            cwd=str(ROOT_DIR), env={**env, "RESTORE_MINIO": "false"}, capture_output=True, text=True,
+        )
+        record("DR-08_existing_database_rejected", repeated.returncode != 0, f"rc={repeated.returncode}")
 
         # 4. Compare 100% row counts between source manifest and restored database
         restored_csv = psql_query(
@@ -227,19 +242,8 @@ def run_qa038() -> dict:
 
         # 6. Boot an ephemeral clean MinIO server from the restored archive and verify S3 object SHA-256
         minio_key = psql_query(dr_db, f"SELECT minio_object_key FROM documents WHERE id = '{doc_id}';")
-        minio_tar = next(run_dir.glob("minio_objects_*.tar.gz"))
-        ephem_minio = f"atc-dr-minio-{suffix}"
-        ephem_vol = f"atc_dr_vol_{suffix}"
         restored_sha = ""
         try:
-            subprocess.run(["docker", "volume", "create", ephem_vol], check=True, capture_output=True)
-            with minio_tar.open("rb") as tf:
-                subprocess.run(
-                    ["docker", "run", "--rm", "-i", "-v", f"{ephem_vol}:/data", "alpine:3.20", "sh", "-c", "cd /data && tar -xzf -"],
-                    stdin=tf,
-                    check=True,
-                    capture_output=True,
-                )
             subprocess.run(
                 [
                     "docker", "run", "-d", "--name", ephem_minio,
@@ -279,10 +283,8 @@ def run_qa038() -> dict:
             ["docker", "exec", "atc-prod-postgres", "psql", "-U", "aiteacher", "-d", "postgres", "-c", f'DROP DATABASE IF EXISTS "{dr_db}";'],
             capture_output=True,
         )
-        subprocess.run(
-            ["docker", "exec", "atc-prod-minio", "rm", "-rf", f"/data/.dr_restore_{suffix}"],
-            capture_output=True,
-        )
+        subprocess.run(["docker", "rm", "-f", ephem_minio], capture_output=True)
+        subprocess.run(["docker", "volume", "rm", "-f", ephem_vol], capture_output=True)
         shutil.rmtree(tmp_backup_root, ignore_errors=True)
 
 
