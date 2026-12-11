@@ -182,7 +182,7 @@ export function DashboardHomePage() {
   const teacherName = displayName?.split(' ').pop() || t('dashboard.user', 'Giáo viên');
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8">
+    <div className="w-full min-w-0 max-w-none space-y-8">
       {/* Welcome header with wave animation */}
       <motion.div
         initial={{ opacity: 0, y: 15 }}

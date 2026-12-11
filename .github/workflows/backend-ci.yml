@@ -8,12 +8,14 @@ on:
       - 'fix/**'
     paths:
       - 'backend/**'
+      - '.github/workflows/backend-ci.yml'
   pull_request:
     branches:
       - develop
       - main
     paths:
       - 'backend/**'
+      - '.github/workflows/backend-ci.yml'
 
 jobs:
   build-and-test:
@@ -31,12 +33,8 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Make mvnw executable
-        working-directory: backend
-        run: chmod +x mvnw
-
       - name: Build and Test (profile=test → H2 in-memory)
         working-directory: backend
-        run: ./mvnw test --no-transfer-progress -P test
+        run: mvn -B test --no-transfer-progress -P test
         env:
           SPRING_PROFILES_ACTIVE: test

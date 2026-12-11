@@ -1,3 +1,4 @@
+import { authErrorKey } from '@/utils/authErrors';
 import React, { useState } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -49,7 +50,7 @@ export function ResetPasswordPage() {
     }
 
     if (!token) {
-      setError(t('auth.resetPassword.invalidToken'));
+      setError('auth.resetPassword.invalidToken');
       return;
     }
 
@@ -58,11 +59,7 @@ export function ResetPasswordPage() {
       await authApi.resetPassword(token, password);
       setIsSuccess(true);
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        err.message ||
-        t('auth.resetPassword.resetFailed')
-      );
+      setError(authErrorKey(err, 'auth.resetPassword.resetFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -147,7 +144,7 @@ export function ResetPasswordPage() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} noValidate className="space-y-5">
-            {error && <Alert variant="destructive">{error}</Alert>}
+            {error && <Alert variant="destructive">{t(error)}</Alert>}
 
             <div className="space-y-2">
               <Label htmlFor="password" className="text-sm font-medium text-gray-700 dark:text-gray-300">

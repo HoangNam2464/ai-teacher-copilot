@@ -1,3 +1,4 @@
+import { authErrorKey } from '@/utils/authErrors';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -43,11 +44,7 @@ export function ForgotPasswordPage() {
       await authApi.forgotPassword(trimmed);
       setIsSubmitted(true);
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        err.message ||
-        t('auth.forgotPassword.sendFailed')
-      );
+      setError(authErrorKey(err, 'auth.forgotPassword.sendFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -142,7 +139,7 @@ export function ForgotPasswordPage() {
               )}
             </div>
 
-            {error && <Alert variant="destructive">{error}</Alert>}
+            {error && <Alert variant="destructive">{t(error)}</Alert>}
 
             <Button
               type="submit"

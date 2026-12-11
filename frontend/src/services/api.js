@@ -28,7 +28,7 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !/\/auth\/(login|register|google|apple|facebook|verify-email|resend-verification|forgot-password|reset-password)(?:$|[?#])/.test(originalRequest.url || '')) {
       originalRequest._retry = true;
 
       try {
