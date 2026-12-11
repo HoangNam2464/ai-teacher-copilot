@@ -17,7 +17,7 @@ RUN npm run build
 # ==============================================================================
 FROM nginx:1.27-alpine AS runtime
 
-RUN apk add --no-cache openssl libcap && \
+RUN apk add --no-cache openssl libcap ca-certificates && \
     setcap 'cap_net_bind_service=+ep' /usr/sbin/nginx && \
     apk del libcap && \
     mkdir -p /etc/nginx/ssl /var/cache/nginx /var/run/nginx && \
@@ -69,12 +69,27 @@ EOF
 RUN cat <<'EOF' > /usr/local/bin/atc-nginx-entrypoint.sh
 #!/bin/sh
 set -eu
-if [ ! -f /etc/nginx/ssl/server.crt ] || [ ! -f /etc/nginx/ssl/server.key ]; then
-    openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-        -keyout /etc/nginx/ssl/server.key \
-        -out /etc/nginx/ssl/server.crt \
-        -subj "/C=VN/ST=DaNang/L=DaNang/O=AI-Teacher-Copilot/OU=Production/CN=localhost" >/dev/null 2>&1
-fi
+case "${ATC_TLS_MODE:-local-demo}" in
+    public)
+        : "${ATC_TLS_HOSTNAME:?ATC_TLS_HOSTNAME is required for public TLS}"
+        test -r /etc/nginx/ssl/server.crt && test -r /etc/nginx/ssl/server.key
+        openssl verify -purpose sslserver -verify_hostname "$ATC_TLS_HOSTNAME" \
+            -CAfile /etc/ssl/certs/ca-certificates.crt \
+            -untrusted /etc/nginx/ssl/server.crt /etc/nginx/ssl/server.crt
+        ;;
+    local-demo)
+        if [ ! -e /etc/nginx/ssl/server.crt ] && [ ! -e /etc/nginx/ssl/server.key ]; then
+            umask 077
+            openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+                -keyout /etc/nginx/ssl/server.key \
+                -out /etc/nginx/ssl/server.crt \
+                -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" >/dev/null 2>&1
+        fi
+        test -r /etc/nginx/ssl/server.crt && test -r /etc/nginx/ssl/server.key
+        ;;
+    *) echo "Invalid ATC_TLS_MODE" >&2; exit 1;;
+esac
+nginx -t
 exec nginx -g "daemon off;"
 EOF
 RUN chmod +x /usr/local/bin/atc-nginx-entrypoint.sh && chown nginx:nginx /etc/nginx/conf.d/default.conf
