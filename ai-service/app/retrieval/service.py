@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 import structlog
 
+from app.core.config import settings
 from app.core.database import async_session
 from app.core.models import DocumentChunk
 from app.evaluation.evaluation_logger import evaluation_logger
@@ -36,7 +37,7 @@ async def search_similar_chunks(
     grade_level: Optional[str] = None,
     topic: Optional[str] = None,
     top_k: int = 5,
-    similarity_threshold: float = 0.3,
+    similarity_threshold: Optional[float] = None,
     ef_search: int = 100,
     provider: Optional[BaseAIProvider] = None,
     session: Optional[AsyncSession] = None,
@@ -75,10 +76,18 @@ async def search_similar_chunks(
 
     # Enforce Rule 3.3: top_k default 5, max 10
     bounded_top_k = min(max(int(top_k), 1), 10)
-    bounded_threshold = max(0.0, min(1.0, float(similarity_threshold)))
 
     # 2. Embedding Generation via configured AI Provider
     active_provider = provider or get_ai_provider()
+    if similarity_threshold is None:
+        effective_threshold = (
+            settings.DEFAULT_SIMILARITY_THRESHOLD
+            if getattr(active_provider, "provider_name", "") == "gemini"
+            else 0.30
+        )
+    else:
+        effective_threshold = similarity_threshold
+    bounded_threshold = max(0.0, min(1.0, float(effective_threshold)))
     embeddings = await active_provider.generate_embeddings([clean_query])
     if not embeddings or not embeddings[0]:
         raise ValueError("Failed to generate embedding for query")

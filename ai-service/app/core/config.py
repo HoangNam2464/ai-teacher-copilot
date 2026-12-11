@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-001"
     OPENAI_MODEL: str = "gpt-4o-mini"
     EMBEDDING_DIMENSION: int = 768
+    DEFAULT_SIMILARITY_THRESHOLD: float = 0.75
 
     MINIO_ENDPOINT: str = "http://localhost:9000"
     MINIO_ACCESS_KEY: str = "minioadmin"

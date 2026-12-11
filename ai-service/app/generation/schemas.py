@@ -7,6 +7,8 @@ from typing import List, Literal, Optional
 import uuid
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.config import settings
+
 
 class LessonSection(BaseModel):
     """A distinct pedagogical section within a structured lesson plan."""
@@ -80,7 +82,7 @@ class LessonPlanGenerationRequest(BaseModel):
     duration_minutes: int = Field(default=45, ge=15, le=180, description="Total lesson duration in minutes")
     instructions: Optional[str] = Field(default=None, description="Additional custom instructions from teacher")
     document_ids: Optional[List[uuid.UUID]] = Field(default=None, description="Optional document IDs to restrict RAG search")
-    min_similarity: float = Field(default=0.30, ge=0.0, le=1.0, description="Minimum cosine similarity threshold")
+    min_similarity: float = Field(default_factory=lambda: settings.DEFAULT_SIMILARITY_THRESHOLD, ge=0.0, le=1.0, description="Minimum cosine similarity threshold")
 
 
 class QuizQuestion(BaseModel):
@@ -190,7 +192,7 @@ class QuizGenerationRequest(BaseModel):
         description="Optional list of document IDs to restrict RAG search",
     )
     min_similarity: float = Field(
-        default=0.30,
+        default_factory=lambda: settings.DEFAULT_SIMILARITY_THRESHOLD,
         ge=0.0,
         le=1.0,
         description="Minimum cosine similarity threshold for vector retrieval",
@@ -292,5 +294,5 @@ class RubricGenerationRequest(BaseModel):
     num_criteria: int = Field(default=3, ge=2, le=8, description="Target number of criteria rows (2 to 8)")
     scale_type: Literal["PERCENTAGE", "POINTS"] = Field(default="PERCENTAGE", description="Scale type")
     document_ids: Optional[List[uuid.UUID]] = Field(default=None, description="Optional document IDs to restrict RAG search")
-    min_similarity: float = Field(default=0.30, ge=0.0, le=1.0, description="Minimum cosine similarity threshold")
+    min_similarity: float = Field(default_factory=lambda: settings.DEFAULT_SIMILARITY_THRESHOLD, ge=0.0, le=1.0, description="Minimum cosine similarity threshold")
 
