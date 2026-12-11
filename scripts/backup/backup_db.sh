@@ -24,7 +24,40 @@ RETENTION_DAYS="${RETENTION_DAYS:-14}"
 
 TIMESTAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 RUN_DIR="${BACKUP_ROOT}/${TIMESTAMP}"
-mkdir -p "${RUN_DIR}"
+# Coordinate the two stores during a scheduled maintenance window.
+# No external writers may access either store during this window.
+umask 077
+mkdir -p "${BACKUP_ROOT}"
+LOCK_DIR="${BACKUP_ROOT}/.atc-backup-lock"
+mkdir "${LOCK_DIR}" || { echo "Another backup is running (or stale lock exists)." >&2; exit 1; }
+STOPPED=()
+COMPLETE=false
+cleanup() {
+    local rc=$? i
+    trap - EXIT
+    for ((i=${#STOPPED[@]}-1; i>=0; i--)); do
+        docker start "${STOPPED[i]}" >/dev/null || rc=1
+    done
+    if [[ "${COMPLETE}" != true ]]; then
+        echo "Backup incomplete; do not use ${RUN_DIR}" >&2
+    fi
+    rmdir "${LOCK_DIR}" || rc=1
+    exit "$rc"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+for service in "${NGINX_CONTAINER:-atc-prod-nginx}" "${BACKEND_CONTAINER:-atc-prod-backend}" "${AI_CONTAINER:-atc-prod-ai-service}" "${MINIO_CONTAINER}"; do
+    running="$(docker inspect -f '{{.State.Running}}' "$service")"
+    if [[ "$running" == true ]]; then
+        STOPPED+=("$service")
+        docker stop -t 60 "$service" >/dev/null
+    fi
+done
+# Publish only a fully completed backup. Failed runs remain hidden.
+FINAL_DIR="${RUN_DIR}"
+RUN_DIR="${BACKUP_ROOT}/.partial-${TIMESTAMP}"
+mkdir "${RUN_DIR}"
 
 DB_DUMP_FILE="postgres_${POSTGRES_DB}_${TIMESTAMP}.sql.gz"
 MINIO_ARCHIVE_FILE="minio_objects_${TIMESTAMP}.tar.gz"
@@ -82,7 +115,16 @@ cat > "${RUN_DIR}/backup_manifest.json" <<EOF
 }
 EOF
 
+(
+    cd "${RUN_DIR}"
+    sha256sum backup_manifest.json >> SHA256SUMS.txt
+)
+test ! -e "${FINAL_DIR}"
+mv "${RUN_DIR}" "${FINAL_DIR}"
+COMPLETE=true
+RUN_DIR="${FINAL_DIR}"
+
 echo "[4/4] Applying ${RETENTION_DAYS}-day backup retention policy in '${BACKUP_ROOT}'..."
-find "${BACKUP_ROOT}" -mindepth 1 -maxdepth 1 -type d -mtime "+${RETENTION_DAYS}" -exec rm -rf {} + 2>/dev/null || true
+find "${BACKUP_ROOT}" -mindepth 1 -maxdepth 1 -type d -name "????????T??????Z" -mtime "+${RETENTION_DAYS}" -exec rm -rf {} + 2>/dev/null || true
 
 echo "Backup completed successfully: ${RUN_DIR}"
