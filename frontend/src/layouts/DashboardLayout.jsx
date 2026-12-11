@@ -165,30 +165,30 @@ export function DashboardLayout({ children }) {
       <div className="lg:ml-64">
         {/* Header */}
         <header className="h-16 bg-card border-b border-border sticky top-0 z-30">
-          <div className="h-full px-4 flex items-center justify-between gap-3">
+          <div className="h-full px-2 sm:px-4 flex items-center justify-between gap-1.5 sm:gap-3 min-w-0">
             {/* Mobile menu button */}
             <button
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 hover:bg-muted rounded-lg transition-colors flex-shrink-0"
+              className="lg:hidden p-1.5 sm:p-2 hover:bg-muted rounded-lg transition-colors flex-shrink-0"
             >
               <Menu className="w-5 h-5" />
             </button>
 
             {/* Workspace Quick Switcher */}
-            <div className="relative">
+            <div className="relative min-w-0 flex-shrink">
               {activeWorkspace ? (
                 <button
                   onClick={() => setWorkspaceDropdownOpen(!workspaceDropdownOpen)}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground text-sm font-medium transition-colors shadow-xs"
+                  className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 max-w-full rounded-lg border border-border bg-card hover:bg-muted text-foreground text-sm font-medium transition-colors shadow-xs"
                   title={t('workspace.title', 'Không gian làm việc')}
                 >
                   <div className="w-5 h-5 rounded bg-green-500/10 flex items-center justify-center text-green-600 flex-shrink-0">
                     <FolderOpen className="w-3.5 h-3.5" />
                   </div>
-                  <span className="truncate max-w-[130px] sm:max-w-[200px] font-semibold text-xs sm:text-sm">
+                  <span className="truncate max-w-[72px] sm:max-w-[200px] font-semibold text-xs sm:text-sm">
                     {activeWorkspace.name}
                   </span>
-                  <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
+                  <ChevronDown className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
                 </button>
               ) : (
                 <Link
@@ -256,10 +256,10 @@ export function DashboardLayout({ children }) {
               )}
             </div>
 
-            <div className="flex-1" />
+            <div className="hidden sm:block sm:flex-1" />
 
             {/* Header Right Side: Theme toggle + Language switcher + Notification bell + Divider + User menu */}
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
               {/* Theme toggle */}
               <ThemeToggle />
 
@@ -270,7 +270,7 @@ export function DashboardLayout({ children }) {
               <NotificationBell />
 
               {/* Vertical divider */}
-              <div className="h-6 w-px bg-border mx-2" />
+              <div className="hidden sm:block h-6 w-px bg-border mx-1 sm:mx-2" />
 
               {/* User avatar menu (Avatar + Name + Plan + Chevron) */}
               <div className="relative">

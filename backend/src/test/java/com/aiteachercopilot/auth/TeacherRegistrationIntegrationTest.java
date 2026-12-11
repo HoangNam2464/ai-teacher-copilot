@@ -106,8 +106,13 @@ public class TeacherRegistrationIntegrationTest {
                     .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.error").value(containsString("chưa được kích hoạt")));
 
-            // Activate account via token
+            // Activate account via single-use verification token matching persisted SHA-256 hash
             String activationToken = jwtTokenProvider.generatePurposeToken("teacher.nguyen@school.edu.vn", "VERIFY_EMAIL", 86400000L);
+            String tokenHash = java.util.HexFormat.of().formatHex(
+                    java.security.MessageDigest.getInstance("SHA-256")
+                            .digest(activationToken.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            savedUser.setVerificationTokenHash(tokenHash);
+            userRepository.saveAndFlush(savedUser);
             AuthDto.VerifyEmailRequest verifyReq = new AuthDto.VerifyEmailRequest();
             verifyReq.setToken(activationToken);
 

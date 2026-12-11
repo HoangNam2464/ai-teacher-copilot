@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Sun, Moon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function ThemeToggle({ className }) {
+  const { t } = useTranslation();
   const [isDark, setIsDark] = useState(() => {
     if (typeof window === 'undefined') return false;
     const stored = localStorage.getItem('vite-ui-theme') || 'system';
@@ -50,8 +52,8 @@ export function ThemeToggle({ className }) {
         'w-9 h-9 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20',
         className
       )}
-      title={isDark ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
-      aria-label="Toggle theme"
+      title={t(isDark ? 'common.switchToLight' : 'common.switchToDark')}
+      aria-label={t(isDark ? 'common.switchToLight' : 'common.switchToDark')}
     >
       {isDark ? (
         <Sun className="w-4 h-4 text-amber-400 transition-transform duration-200 rotate-0 hover:rotate-45" />

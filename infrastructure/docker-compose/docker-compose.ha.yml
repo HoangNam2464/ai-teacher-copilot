@@ -1,0 +1,381 @@
+# ==============================================================================
+# AI Teacher Copilot — High Availability (HA) Docker Compose Stack
+# ==============================================================================
+# Architecture (Single-Host HA Demonstration Stack — fully isolated from atc-prod):
+#   - Edge Load Balancer : atc-ha-lb (Nginx HTTPS :20443, round-robin + failover)
+#   - Web Tier (2 nodes) : atc-ha-web-1, atc-ha-web-2 (React SPA + healthz)
+#   - App Tier (2 nodes) : atc-ha-backend-1, atc-ha-backend-2 (Spring Boot 3, stateless JWT)
+#   - AI/RAG Service     : atc-ha-ai-service (FastAPI, Gemini retry/fallback, pgvector)
+#   - DB Router + Probe  : atc-ha-pg-router (HAProxy :5432, stats :20404) + atc-ha-pg-probe
+#   - DB Tier (2 nodes)  : atc-ha-pg-primary -> atc-ha-pg-standby (PostgreSQL 16 streaming repl)
+#   - Shared Storage     : atc-ha-minio + fail-fast atc-ha-minio-init
+#
+# Usage (from repository root):
+#   docker compose --env-file .env -f infrastructure/docker-compose/docker-compose.ha.yml -p atc-ha up -d --build
+# ==============================================================================
+
+name: atc-ha
+
+networks:
+  atc-ha-network:
+    driver: bridge
+    name: atc-ha-network
+
+services:
+  # ----------------------------------------------------------------------------
+  # 1. Database Primary: PostgreSQL 16 + pgvector (RW Primary)
+  # ----------------------------------------------------------------------------
+  pg-primary:
+    image: pgvector/pgvector:pg16
+    container_name: atc-ha-pg-primary
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-aiteachercopilot}
+      POSTGRES_USER: ${POSTGRES_USER:-aiteacher}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+      POSTGRES_REPLICATION_USER: ${POSTGRES_REPLICATION_USER:-replicator}
+      POSTGRES_REPLICATION_PASSWORD: ${POSTGRES_REPLICATION_PASSWORD:?POSTGRES_REPLICATION_PASSWORD is required}
+    expose:
+      - "5432"
+    volumes:
+      - ha_pg_primary_data:/var/lib/postgresql/data
+      - ../postgres/init/01-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ../postgres/init/02-tune-pgvector.sql:/docker-entrypoint-initdb.d/02-tune-pgvector.sql:ro
+      - ../ha/postgres/init-primary-repl.sh:/docker-entrypoint-initdb.d/99-ha-replication.sh:ro
+      - ../ha/postgres/postgresql.ha.conf:/etc/postgresql/postgresql.ha.conf:ro
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.ha.conf"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aiteacher} -d ${POSTGRES_DB:-aiteachercopilot}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - atc-ha-network
+
+  # ----------------------------------------------------------------------------
+  # 2. Database Standby: PostgreSQL 16 + pgvector (Hot Standby, Streaming Repl)
+  # ----------------------------------------------------------------------------
+  pg-standby:
+    image: pgvector/pgvector:pg16
+    container_name: atc-ha-pg-standby
+    environment:
+      POSTGRES_PRIMARY_HOST: pg-primary
+      POSTGRES_PRIMARY_PORT: 5432
+      POSTGRES_REPLICATION_USER: ${POSTGRES_REPLICATION_USER:-replicator}
+      POSTGRES_REPLICATION_PASSWORD: ${POSTGRES_REPLICATION_PASSWORD:?POSTGRES_REPLICATION_PASSWORD is required}
+      POSTGRES_USER: ${POSTGRES_USER:-aiteacher}
+      POSTGRES_DB: ${POSTGRES_DB:-aiteachercopilot}
+    expose:
+      - "5432"
+    volumes:
+      - ha_pg_standby_data:/var/lib/postgresql/data
+      - ../ha/postgres/postgresql.ha.conf:/etc/postgresql/postgresql.ha.conf:ro
+      - ../ha/postgres/standby-entrypoint.sh:/usr/local/bin/standby-entrypoint.sh:ro
+    entrypoint: ["/bin/sh", "/usr/local/bin/standby-entrypoint.sh"]
+    depends_on:
+      pg-primary:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aiteacher} -d ${POSTGRES_DB:-aiteachercopilot}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+    networks:
+      - atc-ha-network
+
+  # ----------------------------------------------------------------------------
+  # 3. Primary Role Probe & HAProxy Write-Primary Router (Zero Split-Brain)
+  # ----------------------------------------------------------------------------
+  pg-probe:
+    build:
+      context: ../../ai-service
+      dockerfile: ../infrastructure/docker/ai-service.Dockerfile
+    image: atc-ha-ai-service:local
+    container_name: atc-ha-pg-probe
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-aiteacher}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-aiteachercopilot}
+      POSTGRES_PRIMARY_HOST: pg-primary
+      POSTGRES_STANDBY_HOST: pg-standby
+    volumes:
+      - ../ha/pg-router/pg_primary_probe.py:/etc/ha/pg_primary_probe.py:ro
+    command: ["python", "/etc/ha/pg_primary_probe.py"]
+    expose:
+      - "8008"
+      - "8009"
+    depends_on:
+      pg-primary:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8008/status')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - atc-ha-network
+
+  pg-router:
+    image: haproxy:2.9-alpine
+    container_name: atc-ha-pg-router
+    expose:
+      - "5432"
+    ports:
+      - "127.0.0.1:${HA_HAPROXY_STATS_PORT:-20404}:8404"
+    volumes:
+      - ../ha/pg-router/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      pg-primary:
+        condition: service_healthy
+      pg-probe:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8404/stats >/dev/null 2>&1 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - atc-ha-network
+
+  # ----------------------------------------------------------------------------
+  # 4. Shared Object Storage: MinIO + Fail-Fast Bucket Bootstrap
+  # ----------------------------------------------------------------------------
+  minio:
+    image: ${MINIO_IMAGE:-minio/minio:latest}
+    container_name: atc-ha-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?MINIO_SECRET_KEY is required}
+    expose:
+      - "9000"
+      - "9001"
+    volumes:
+      - ha_minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - atc-ha-network
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: atc-ha-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?MINIO_SECRET_KEY is required}
+      MINIO_BUCKET_DOCUMENTS: ${MINIO_BUCKET_DOCUMENTS:-documents}
+      MINIO_BUCKET_EXPORTS: ${MINIO_BUCKET_EXPORTS:-exports}
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        mc alias set local http://minio:9000 "$$MINIO_ACCESS_KEY" "$$MINIO_SECRET_KEY"
+        mc mb --ignore-existing "local/$$MINIO_BUCKET_DOCUMENTS"
+        mc mb --ignore-existing "local/$$MINIO_BUCKET_EXPORTS"
+        mc ls "local/$$MINIO_BUCKET_DOCUMENTS" >/dev/null
+        mc ls "local/$$MINIO_BUCKET_EXPORTS" >/dev/null
+    networks:
+      - atc-ha-network
+
+  # ----------------------------------------------------------------------------
+  # 5. Isolated Mailpit (captures outgoing verification emails in HA stack)
+  # ----------------------------------------------------------------------------
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: atc-ha-mailpit
+    expose:
+      - "1025"
+      - "8025"
+    restart: unless-stopped
+    networks:
+      - atc-ha-network
+
+  # ----------------------------------------------------------------------------
+  # 6. AI / RAG Microservice: FastAPI (connects to pg-router & shared MinIO)
+  # ----------------------------------------------------------------------------
+  ai-service:
+    build:
+      context: ../../ai-service
+      dockerfile: ../infrastructure/docker/ai-service.Dockerfile
+    image: atc-ha-ai-service:local
+    container_name: atc-ha-ai-service
+    environment:
+      FASTAPI_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      POSTGRES_HOST: pg-router
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-aiteachercopilot}
+      POSTGRES_USER: ${POSTGRES_USER:-aiteacher}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?MINIO_SECRET_KEY is required}
+      MINIO_BUCKET_DOCUMENTS: ${MINIO_BUCKET_DOCUMENTS:-documents}
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:?AI_SERVICE_API_KEY is required}
+      AI_PROVIDER: ${AI_PROVIDER:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash}
+      GEMINI_FALLBACK_MODELS: ${GEMINI_FALLBACK_MODELS:-gemini-3.5-flash-lite,gemini-3.1-flash-lite}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+    expose:
+      - "8000"
+    depends_on:
+      pg-router:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks:
+      - atc-ha-network
+
+  # ----------------------------------------------------------------------------
+  # 7. Application Server 1 & 2: Stateless Spring Boot 3 Nodes (Shared DB & MinIO)
+  # ----------------------------------------------------------------------------
+  backend-1:
+    build:
+      context: ../../backend
+      dockerfile: ../infrastructure/docker/backend.Dockerfile
+    image: atc-ha-backend:local
+    container_name: atc-ha-backend-1
+    environment: &backend-env
+      SPRING_PROFILES_ACTIVE: prod
+      POSTGRES_HOST: pg-router
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-aiteachercopilot}
+      POSTGRES_USER: ${POSTGRES_USER:-aiteacher}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?MINIO_SECRET_KEY is required}
+      MINIO_BUCKET_DOCUMENTS: ${MINIO_BUCKET_DOCUMENTS:-documents}
+      MINIO_BUCKET_EXPORTS: ${MINIO_BUCKET_EXPORTS:-exports}
+      AI_SERVICE_URL: http://ai-service:8000
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:?AI_SERVICE_API_KEY is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
+      # Isolated Mailpit for HA demo ONLY (do NOT replace Gmail SMTP in real production)
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      MAIL_SMTP_AUTH: "false"
+      MAIL_STARTTLS: "false"
+      MAIL_USERNAME: ""
+      MAIL_PASSWORD: ""
+      MAIL_FROM: ${MAIL_FROM:-noreply@aiteachercopilot.com}
+      FRONTEND_URL: https://localhost:${HA_HTTPS_PORT:-20443}
+      CORS_ALLOWED_ORIGINS: https://localhost:${HA_HTTPS_PORT:-20443},http://localhost:${HA_HTTP_PORT:-20080},https://localhost
+    expose:
+      - "8080"
+    depends_on:
+      pg-router:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      ai-service:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - atc-ha-network
+
+  backend-2:
+    image: atc-ha-backend:local
+    container_name: atc-ha-backend-2
+    environment:
+      <<: *backend-env
+    expose:
+      - "8080"
+    depends_on:
+      backend-1:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - atc-ha-network
+
+  # ----------------------------------------------------------------------------
+  # 8. Web Server 1 & 2: Active React SPA Nodes
+  # ----------------------------------------------------------------------------
+  web-1:
+    build:
+      context: ../../frontend
+      dockerfile: ../infrastructure/docker/frontend.Dockerfile
+    image: atc-ha-frontend:local
+    container_name: atc-ha-web-1
+    environment:
+      ATC_TLS_MODE: local-demo
+    expose:
+      - "80"
+    volumes:
+      - ../ha/nginx/web-1.conf:/etc/nginx/nginx.conf:ro
+    restart: unless-stopped
+    networks:
+      - atc-ha-network
+
+  web-2:
+    image: atc-ha-frontend:local
+    container_name: atc-ha-web-2
+    environment:
+      ATC_TLS_MODE: local-demo
+    expose:
+      - "80"
+    volumes:
+      - ../ha/nginx/web-2.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      web-1:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - atc-ha-network
+
+  # ----------------------------------------------------------------------------
+  # 9. Edge Load Balancer: Nginx HTTPS (:20443) -> web-1/web-2 & backend-1/backend-2
+  # ----------------------------------------------------------------------------
+  lb:
+    image: atc-ha-frontend:local
+    container_name: atc-ha-lb
+    environment:
+      ATC_TLS_MODE: ${ATC_TLS_MODE:-local-demo}
+      ATC_TLS_HOSTNAME: ${ATC_TLS_HOSTNAME:-}
+    ports:
+      - "127.0.0.1:${HA_HTTP_PORT:-20080}:80"
+      - "127.0.0.1:${HA_HTTPS_PORT:-20443}:443"
+    volumes:
+      - ../ha/nginx/lb.conf:/etc/nginx/nginx.conf:ro
+      - ha_lb_ssl:/etc/nginx/ssl
+    depends_on:
+      web-1:
+        condition: service_healthy
+      web-2:
+        condition: service_healthy
+      backend-1:
+        condition: service_healthy
+      backend-2:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - atc-ha-network
+
+volumes:
+  ha_pg_primary_data:
+    driver: local
+  ha_pg_standby_data:
+    driver: local
+  ha_minio_data:
+    driver: local
+  ha_lb_ssl:
+    driver: local

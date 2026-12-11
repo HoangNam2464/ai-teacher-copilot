@@ -79,7 +79,7 @@ function WorkspaceCardItem({
             <button
               onClick={() => setMenuOpen(!menuOpen)}
               className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors opacity-80 group-hover:opacity-100"
-              aria-label="Tùy chọn không gian"
+              aria-label={t('workspace.options', 'Workspace options')}
             >
               <MoreVertical className="w-4 h-4" />
             </button>
@@ -278,7 +278,7 @@ export function WorkspaceListPage() {
       }
       setIsModalOpen(false);
     } catch (err) {
-      toast.error(err?.response?.data?.message || t('common.error', 'Đã xảy ra lỗi'));
+      toast.error(t('common.error'));
     } finally {
       setIsSubmitting(false);
     }
@@ -310,7 +310,7 @@ export function WorkspaceListPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
+    <div className="w-full min-w-0 max-w-none space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -353,7 +353,7 @@ export function WorkspaceListPage() {
                   : 'bg-card border border-border text-muted-foreground hover:text-foreground'
               }`}
             >
-              Tất cả ({workspaces.length})
+              {t('workspace.all')} ({workspaces.length})
             </button>
             {subjects.map((sub) => (
               <button
@@ -543,11 +543,7 @@ export function WorkspaceListPage() {
         onOpenChange={setDeleteModalOpen}
         onConfirm={handleConfirmDelete}
         title={t('workspace.deleteConfirmTitle', 'Xóa không gian làm việc?')}
-        description={
-          workspaceToDelete
-            ? `Bạn có chắc chắn muốn xóa không gian "${workspaceToDelete.name}"? Mọi tài liệu và bài giảng bên trong sẽ bị xóa.`
-            : t('workspace.deleteConfirm')
-        }
+        description={t('workspace.deleteConfirm')}
         isLoading={isDeleting}
       />
     </div>

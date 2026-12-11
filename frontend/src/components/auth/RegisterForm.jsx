@@ -1,3 +1,4 @@
+import { authErrorKey } from '@/utils/authErrors';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -141,12 +142,7 @@ export function RegisterForm() {
       const hasCompletedOnboarding = localStorage.getItem('onboarding_completed') === 'true';
       navigate(hasCompletedOnboarding ? PATHS.DASHBOARD : PATHS.ONBOARDING);
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        err.message ||
-        t('auth.register.googleFailed')
-      );
+      setError(authErrorKey(err, 'auth.register.googleFailed'));
     } finally {
       setSocialLoading('');
     }
@@ -154,7 +150,7 @@ export function RegisterForm() {
 
   const handleGoogleSignIn = () => {
     if (!GOOGLE_CLIENT_ID || !googleReady || !window.google?.accounts?.id) {
-      setError(t('auth.register.googleFailed'));
+      setError('auth.register.googleFailed');
       return;
     }
     try {
@@ -193,7 +189,7 @@ export function RegisterForm() {
       navigate(hasCompletedOnboarding ? PATHS.DASHBOARD : PATHS.ONBOARDING);
     } catch (err) {
       if (err?.error !== 'popup_closed_by_user') {
-        setError(err?.message || t('auth.register.appleFailed'));
+        setError(authErrorKey(err, 'auth.register.appleFailed'));
       }
     } finally {
       setSocialLoading('');
@@ -252,13 +248,11 @@ export function RegisterForm() {
         });
       }
     } catch (err) {
-      console.error('Register error:', err);
-      setError(
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        err.message ||
-        t('auth.register.signUpFailed')
-      );
+      if (authErrorKey(err, '') === 'auth.errors.duplicateEmail') {
+        setError('auth.errors.duplicateEmail');
+        return;
+      }
+      setError(authErrorKey(err, 'auth.register.signUpFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -328,7 +322,8 @@ export function RegisterForm() {
         <Alert variant="destructive" className="border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/30">
           <AlertCircle className="h-4 w-4 text-red-500 flex-shrink-0" />
           <AlertDescription className="text-red-700 dark:text-red-400">
-            {error}
+            {t(error)}
+            {error === 'auth.errors.duplicateEmail' && <Link className="block mt-2 underline" to={PATHS.VERIFY_EMAIL} state={{ email: email.trim(), pending: true }}>{t('auth.verifyEmailPage.resendLink')}</Link>}
           </AlertDescription>
         </Alert>
       )}

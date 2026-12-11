@@ -86,6 +86,7 @@ public class JwtTokenProvider {
 
         return Jwts.builder()
                 .subject(email)
+                .id(UUID.randomUUID().toString())
                 .claim("purpose", purpose)
                 .issuedAt(now)
                 .expiration(expiry)

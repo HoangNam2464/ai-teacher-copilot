@@ -1,3 +1,4 @@
+import { authErrorKey } from '@/utils/authErrors';
 import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +16,7 @@ export function VerifyEmailPage() {
 
   const token = searchParams.get('token');
   const emailParam = searchParams.get('email') || location.state?.email || '';
+  const [resendEmail, setResendEmail] = useState(emailParam);
 
   const [verifying, setVerifying] = useState(Boolean(token));
   const [verifySuccess, setVerifySuccess] = useState(false);
@@ -38,11 +40,7 @@ export function VerifyEmailPage() {
         }
       } catch (err) {
         if (isMounted) {
-          setVerifyError(
-            err.response?.data?.message ||
-            err.message ||
-            t('auth.verifyEmailPage.failedDesc')
-          );
+          setVerifyError(authErrorKey(err, 'auth.verifyEmailPage.failedDesc'));
         }
       } finally {
         if (isMounted) {
@@ -55,23 +53,19 @@ export function VerifyEmailPage() {
     return () => {
       isMounted = false;
     };
-  }, [token, t]);
+  }, [token]);
 
   const handleResend = async () => {
-    if (!emailParam) return;
+    if (!resendEmail.trim()) return;
     setResending(true);
     setResendError(null);
     setResendSuccess(false);
 
     try {
-      await authApi.resendVerification(emailParam);
+      await authApi.resendVerification(resendEmail.trim());
       setResendSuccess(true);
     } catch (err) {
-      setResendError(
-        err.response?.data?.message ||
-        err.message ||
-        t('auth.verifyEmailPage.resendFailed')
-      );
+      setResendError(authErrorKey(err, 'auth.verifyEmailPage.resendFailed'));
     } finally {
       setResending(false);
     }
@@ -127,7 +121,7 @@ export function VerifyEmailPage() {
                     {t('auth.verifyEmailPage.failed')}
                   </CardTitle>
                   <CardDescription className="text-gray-600 dark:text-gray-400">
-                    {verifyError || t('auth.verifyEmailPage.failedDesc')}
+                    {t(verifyError || 'auth.verifyEmailPage.failedDesc')}
                   </CardDescription>
                 </div>
               </div>
@@ -142,7 +136,7 @@ export function VerifyEmailPage() {
                   {t('auth.verifyEmailPage.title')}
                 </CardTitle>
                 <CardDescription className="text-gray-600 dark:text-gray-400">
-                  {t('auth.verifyEmailPage.desc')}{' '}
+                  {t(location.state?.pending ? 'auth.errors.pendingVerification' : 'auth.verifyEmailPage.desc')}{' '}
                   {emailParam ? (
                     <span className="font-medium text-gray-900 dark:text-white">{emailParam}</span>
                   ) : (
@@ -156,7 +150,7 @@ export function VerifyEmailPage() {
       </CardHeader>
 
       <CardContent className="space-y-6">
-        {token ? (
+        {token && (verifySuccess || verifying) ? (
           verifySuccess ? (
             <Button
               className="w-full h-11 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-medium shadow-lg transition-all duration-200"
@@ -184,9 +178,10 @@ export function VerifyEmailPage() {
               </div>
             )}
 
-            {resendError && <Alert variant="destructive">{resendError}</Alert>}
+            {resendError && <Alert variant="destructive">{t(resendError)}</Alert>}
 
-            {emailParam && (
+            {!emailParam && <input type="email" value={resendEmail} onChange={e => setResendEmail(e.target.value)} aria-label={t('auth.verifyEmailPage.email')} placeholder={t('auth.verifyEmailPage.email')} className="w-full rounded border p-2 bg-background" />}
+            {resendEmail.trim() && (
               <Button
                 type="button"
                 variant="outline"
@@ -209,7 +204,7 @@ export function VerifyEmailPage() {
               className="w-full h-11 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-medium shadow-lg transition-all duration-200"
               asChild
             >
-              <Link to={PATHS.LOGIN}>{t('auth.backToLogin')}</Link>
+              <Link to={PATHS.LOGIN} state={{ email: resendEmail }}>{t('auth.backToLogin')}</Link>
             </Button>
           </div>
         )}

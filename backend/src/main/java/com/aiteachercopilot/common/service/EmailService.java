@@ -7,7 +7,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
-import org.springframework.scheduling.annotation.Async;
+import org.springframework.web.util.HtmlUtils;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.io.UnsupportedEncodingException;
@@ -40,40 +42,34 @@ public class EmailService {
     /**
      * Send account verification email to newly registered teacher.
      */
-    @Async
     public void sendVerificationEmail(String toEmail, String fullName, String verificationUrl) {
-        log.info("Preparing verification email for: {} [URL: {}]", toEmail, verificationUrl);
 
-        if (!mailEnabled || mailSender.isEmpty()) {
-            log.info("Email service disabled or MailSender bean absent. VERIFICATION LINK for [{}]: {}", toEmail, verificationUrl);
-            return;
-        }
+        if (!mailEnabled) return; // Explicit test/dev configuration only.
+        if (mailSender.isEmpty()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "MAIL_DELIVERY_FAILED");
 
-        String subject = "Kích hoạt tài khoản Giáo viên — AI Teacher Copilot";
+        String subject = "Kích hoạt tài khoản / Activate Your Account — AI Teacher Copilot";
         String htmlContent = buildVerificationEmailTemplate(fullName, verificationUrl);
+        String plainText = buildVerificationPlainText(fullName, verificationUrl);
 
-        sendHtmlEmail(toEmail, subject, htmlContent, verificationUrl);
+        sendMultipartEmail(toEmail, subject, plainText, htmlContent);
     }
 
     /**
      * Send password reset email with secure token link.
      */
-    @Async
     public void sendPasswordResetEmail(String toEmail, String fullName, String resetUrl) {
-        log.info("Preparing password reset email for: {} [URL: {}]", toEmail, resetUrl);
 
-        if (!mailEnabled || mailSender.isEmpty()) {
-            log.info("Email service disabled or MailSender bean absent. PASSWORD RESET LINK for [{}]: {}", toEmail, resetUrl);
-            return;
-        }
+        if (!mailEnabled) return; // Explicit test/dev configuration only.
+        if (mailSender.isEmpty()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "MAIL_DELIVERY_FAILED");
 
-        String subject = "Yêu cầu đặt lại mật khẩu — AI Teacher Copilot";
+        String subject = "Đặt lại mật khẩu / Reset Your Password — AI Teacher Copilot";
         String htmlContent = buildPasswordResetEmailTemplate(fullName, resetUrl);
+        String plainText = buildPasswordResetPlainText(fullName, resetUrl);
 
-        sendHtmlEmail(toEmail, subject, htmlContent, resetUrl);
+        sendMultipartEmail(toEmail, subject, plainText, resetUrl);
     }
 
-    private void sendHtmlEmail(String toEmail, String subject, String htmlContent, String fallbackUrl) {
+    private void sendMultipartEmail(String toEmail, String subject, String plainText, String htmlContent) {
         try {
             JavaMailSender sender = mailSender.orElseThrow();
             MimeMessage message = sender.createMimeMessage();
@@ -82,16 +78,52 @@ public class EmailService {
             helper.setFrom(fromEmail, senderName);
             helper.setTo(toEmail);
             helper.setSubject(subject);
-            helper.setText(htmlContent, true);
+            helper.setText(plainText, htmlContent);
 
             sender.send(message);
             log.info("Successfully sent email '{}' to {}", subject, toEmail);
-        } catch (MessagingException | UnsupportedEncodingException e) {
-            log.error("Failed to send email to {}. Fallback Link: {}", toEmail, fallbackUrl, e);
         } catch (Exception e) {
-            log.warn("SMTP connection failed or unconfigured when sending to {}. Fallback Link: {} (Error: {})",
-                    toEmail, fallbackUrl, e.getMessage());
+            log.warn("Transactional email delivery failed: {}", e.getClass().getSimpleName());
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "MAIL_DELIVERY_FAILED");
         }
+    }
+
+    private String buildVerificationPlainText(String fullName, String verificationUrl) {
+        String displayName = (fullName != null && !fullName.isBlank()) ? fullName : "Thầy/Cô / Teacher";
+        return """
+            [VI] Kính chào %s,
+            Cảm ơn bạn đã đăng ký tài khoản tại AI Teacher Copilot.
+            Vui lòng mở liên kết sau để kích hoạt tài khoản (hiệu lực 24 giờ):
+            %s
+            Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email.
+
+            ------------------------------------------------------------
+
+            [EN] Hello %s,
+            Thank you for registering with AI Teacher Copilot.
+            Please open the link below to activate your account (valid for 24 hours):
+            %s
+            If you did not request this account, please ignore this email.
+            """.formatted(displayName, verificationUrl, displayName, verificationUrl);
+    }
+
+    private String buildPasswordResetPlainText(String fullName, String resetUrl) {
+        String displayName = (fullName != null && !fullName.isBlank()) ? fullName : "Thầy/Cô / Teacher";
+        return """
+            [VI] Kính chào %s,
+            Hệ thống nhận được yêu cầu đặt lại mật khẩu cho tài khoản AI Teacher Copilot của bạn.
+            Vui lòng mở liên kết sau để đặt mật khẩu mới (hiệu lực 60 phút, chỉ dùng một lần):
+            %s
+            Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email.
+
+            ------------------------------------------------------------
+
+            [EN] Hello %s,
+            We received a request to reset your AI Teacher Copilot password.
+            Please open the link below to set a new password (valid for 60 minutes, single-use):
+            %s
+            If you did not request a password reset, please ignore this email.
+            """.formatted(displayName, resetUrl, displayName, resetUrl);
     }
 
     private String buildVerificationEmailTemplate(String fullName, String verificationUrl) {
@@ -137,8 +169,14 @@ public class EmailService {
                             * Nếu Thầy/Cô không yêu cầu đăng ký tài khoản này, vui lòng bỏ qua email.
                         </p>
 
+                        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;">
+
+                        <div class="greeting" style="font-size: 16px;">Hello {{displayName}},</div>
+                        <p>Thank you for registering with <strong>AI Teacher Copilot</strong>. Please click the button above or copy the link below to activate your teacher account (valid for <strong>24 hours</strong>).</p>
+                        <p style="font-size: 13px; color: #64748b;">If you did not request this account, you may safely ignore this email.</p>
+
                         <div class="link-box">
-                            Nếu nút trên không mở được, Thầy/Cô có thể sao chép liên kết này vào trình duyệt:<br>
+                            Nếu nút trên không mở được / If the button does not work, copy this link:<br>
                             <a href="{{verificationUrl}}" style="color: #059669; text-decoration: underline;">{{verificationUrl}}</a>
                         </div>
                     </div>
@@ -150,8 +188,8 @@ public class EmailService {
             </body>
             </html>
             """
-            .replace("{{displayName}}", displayName)
-            .replace("{{verificationUrl}}", verificationUrl);
+            .replace("{{displayName}}", HtmlUtils.htmlEscape(displayName))
+            .replace("{{verificationUrl}}", HtmlUtils.htmlEscape(verificationUrl));
     }
 
     private String buildPasswordResetEmailTemplate(String fullName, String resetUrl) {
@@ -185,8 +223,11 @@ public class EmailService {
                             <a href="{{resetUrl}}" target="_blank" class="btn-reset">Đặt Lại Mật Khẩu</a>
                         </div>
                         <p style="font-size: 13px; color: #64748b;">
-                            Liên kết này có hiệu lực trong vòng <strong>60 phút</strong>. Nếu Thầy/Cô không thực hiện yêu cầu này, vui lòng bỏ qua email.
+                            Liên kết này có hiệu lực trong vòng <strong>60 phút</strong> và chỉ dùng một lần. Nếu Thầy/Cô không thực hiện yêu cầu này, vui lòng bỏ qua email.
                         </p>
+                        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;">
+                        <p>Hello <strong>{{displayName}}</strong>,</p>
+                        <p>We received a request to reset your AI Teacher Copilot password. Click the button above to create a new password (valid for <strong>60 minutes</strong>, single-use). If you did not request this, please ignore this email.</p>
                     </div>
                     <div class="footer">
                         © 2026 AI Teacher Copilot for K-12 Teachers.
@@ -195,7 +236,7 @@ public class EmailService {
             </body>
             </html>
             """
-            .replace("{{displayName}}", displayName)
-            .replace("{{resetUrl}}", resetUrl);
+            .replace("{{displayName}}", HtmlUtils.htmlEscape(displayName))
+            .replace("{{resetUrl}}", HtmlUtils.htmlEscape(resetUrl));
     }
 }

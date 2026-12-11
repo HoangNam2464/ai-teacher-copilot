@@ -69,7 +69,9 @@
     "grade": "Grade Level",
     "subject": "Subject",
     "monthly": "Monthly",
-    "yearly": "Yearly"
+    "yearly": "Yearly",
+    "switchToLight": "Switch to light theme",
+    "switchToDark": "Switch to dark theme"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -569,10 +571,12 @@
       "failed": "Activation failed",
       "failedDesc": "Invalid or expired activation link",
       "loginNow": "Sign In Now",
-      "resendSuccess": "Verification email resent! Please check your inbox.",
+      "resendSuccess": "If an unverified account exists, a new verification email has been requested. Check your spam folder too.",
       "resendFailed": "Could not resend verification email. Please try again later.",
       "resending": "Resending...",
-      "resendButton": "Resend activation email"
+      "resendButton": "Resend activation email",
+      "email": "Email address",
+      "resendLink": "Request a new verification link"
     },
     "forgotPasswordPage": {
       "title": "Forgot Password?",
@@ -599,6 +603,15 @@
       "minLength": "Password must be at least 8 characters.",
       "invalidToken": "Invalid token.",
       "failed": "Could not reset password. Link may have expired."
+    },
+    "errors": {
+      "mailDelivery": "Email delivery is temporarily unavailable. Please try again or contact support.",
+      "duplicateEmail": "This email is already registered. If it is not activated, request a new verification email.",
+      "pendingVerification": "Your account is not activated. Check your inbox or request a new verification link.",
+      "invalidCredentials": "Incorrect email or password.",
+      "validation": "Invalid input. Please check your details.",
+      "rateLimited": "Too many requests. Please try again later.",
+      "network": "Unable to connect to the server. Check your connection."
     }
   },
   "dashboard": {
@@ -4357,7 +4370,8 @@
     },
     "recent": "Your Workspaces",
     "deleteConfirmTitle": "Confirm Workspace Deletion",
-    "editTitle": "Edit Workspace"
+    "editTitle": "Edit Workspace",
+    "all": "All"
   },
   "documents": {
     "title": "Documents & Knowledge Base",
@@ -4394,7 +4408,9 @@
       "uploadedAt": "Upload Date",
       "actions": "Actions"
     },
-    "deleteConfirmTitle": "Confirm Document Deletion"
+    "deleteConfirmTitle": "Confirm Document Deletion",
+    "statusPending": "Pending",
+    "deleteDescription": "Delete document \"{{name}}\"? Its associated vector chunks will also be removed."
   },
   "lessonPlanner": {
     "title": "Lesson Plan Creator",
