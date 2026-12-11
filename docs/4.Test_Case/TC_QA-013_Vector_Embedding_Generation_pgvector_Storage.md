@@ -35,7 +35,7 @@ sequenceDiagram
 
     CHK->>EMB: 1. generate_embedding(chunk_text)
     EMB->>EMB: 2. Validate input text (non-empty, strip whitespace)
-    EMB->>PROV: 3. Call Embeddings API (text-embedding-3 / text-embedding-004)
+    EMB->>PROV: 3. Call Embeddings API (text-embedding-3 / gemini-embedding-001)
     PROV-->>EMB: 4. Trả về vector float array [dim=1536 hoặc 768]
     EMB->>EMB: 5. Kiểm tra dimension & chuẩn hóa kiểu dữ liệu
     EMB-->>CHK: 6. Trả về vector embedding hợp lệ

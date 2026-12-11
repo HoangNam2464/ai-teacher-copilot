@@ -10,13 +10,11 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Document REST controller.
- * Handles file upload and document listing within a workspace.
- */
+@Tag(name = "4. Documents & Knowledge Base", description = "PDF/DOCX/TXT curriculum upload, MinIO persistence, and async RAG vector ingestion")
 @RestController
 @RequestMapping("/workspaces/{workspaceId}/documents")
 @RequiredArgsConstructor
@@ -48,9 +46,6 @@ public class DocumentController {
                 .body(ApiResponse.success("Document uploaded", response));
     }
 
-    /**
-     * GET /api/workspaces/{workspaceId}/documents — List documents.
-     */
     @GetMapping
     public ResponseEntity<ApiResponse<List<DocumentDto.ListResponse>>> list(
             @AuthenticationPrincipal User user,

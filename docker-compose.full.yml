@@ -24,10 +24,12 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-aiteachercopilot}
       POSTGRES_USER: ${POSTGRES_USER:-aiteacher}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_db_password}
+    command: postgres -c config_file=/etc/postgresql/postgresql.conf
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/conf/postgresql.conf:/etc/postgresql/postgresql.conf:ro
       - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aiteacher} -d ${POSTGRES_DB:-aiteachercopilot}"]
@@ -49,8 +51,8 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-changeme_minio_password}
     command: server /data --console-address ":9001"
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "${MINIO_HOST_PORT:-9002}:9000"
+      - "${MINIO_CONSOLE_HOST_PORT:-9003}:9001"
     volumes:
       - minio_data:/data
     healthcheck:
@@ -104,9 +106,12 @@ services:
       AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:-changeme_internal_ai_service_shared_secret_key}
       AI_PROVIDER: ${AI_PROVIDER:-gemini}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
     ports:
-      - "8000:8000"
+      - "${AI_SERVICE_HOST_PORT:-8001}:8000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -138,6 +143,7 @@ services:
       MINIO_BUCKET_EXPORTS: ${MINIO_BUCKET_EXPORTS:-exports}
       AI_SERVICE_URL: http://ai-service:8000
       AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:-changeme_internal_ai_service_shared_secret_key}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash}
       JWT_SECRET: ${JWT_SECRET:-changeme_jwt_secret_at_least_32_characters_long_for_hmac256}
       JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
       MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
@@ -149,14 +155,14 @@ services:
     env_file:
       - .env
     ports:
-      - "8080:8080"
+      - "${BACKEND_HOST_PORT:-8081}:8080"
     depends_on:
       postgres:
         condition: service_healthy
       minio:
         condition: service_healthy
       ai-service:
-        condition: service_started
+        condition: service_healthy
     restart: unless-stopped
     networks:
       - atc-network
@@ -170,10 +176,10 @@ services:
       dockerfile: ../infrastructure/docker/frontend.Dockerfile
     container_name: atc-frontend
     ports:
-      - "3000:80"
+      - "${FRONTEND_HOST_PORT:-3000}:80"
     depends_on:
       backend:
-        condition: service_started
+        condition: service_healthy
     restart: unless-stopped
     networks:
       - atc-network

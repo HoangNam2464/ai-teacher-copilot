@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License">
-  <img src="https://img.shields.io/badge/status-In%20Development-orange" alt="Status">
+  <img src="https://img.shields.io/badge/status-MVP%20Production%20Ready-success" alt="Status">
   <img src="https://img.shields.io/badge/Java-17-red?logo=openjdk&logoColor=white" alt="Java 17">
   <img src="https://img.shields.io/badge/Python-3.12-blue?logo=python&logoColor=white" alt="Python 3.12">
   <img src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black" alt="React 18">
@@ -79,7 +79,7 @@ flowchart TD
     end
 
     subgraph AIProviders ["☁️ LLM Providers"]
-        LLM["Gemini 2.5 / OpenAI GPT-4o\n(Provider Abstraction)"]
+        LLM["Gemini 3.5 Flash / OpenAI GPT-4o\n(Provider Abstraction)"]
     end
 
     FE -->|REST API + JWT| SB
@@ -147,39 +147,48 @@ cp .env.example .env
 Các biến quan trọng cần điền:
 
 ```env
-# Database
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=ai_teacher_copilot
-DB_USERNAME=postgres
-DB_PASSWORD=your_password
+# Database (PostgreSQL 16 + pgvector)
+POSTGRES_HOST=localhost
+POSTGRES_PORT=5432
+POSTGRES_DB=aiteachercopilot
+POSTGRES_USER=aiteacher
+POSTGRES_PASSWORD=your_strong_db_password
 
-# MinIO
-MINIO_ENDPOINT=localhost:9000
-MINIO_ACCESS_KEY=your_access_key
-MINIO_SECRET_KEY=your_secret_key
+# MinIO Object Storage
+MINIO_ENDPOINT=http://localhost:9000
+MINIO_ACCESS_KEY=minioadmin
+MINIO_SECRET_KEY=your_strong_minio_password
 
-# LLM Provider (chọn 1 trong 2)
-OPENAI_API_KEY=sk-...
-GEMINI_API_KEY=AI...
+# LLM Provider (Gemini 3.5 Flash + 768-dim Embedding)
+AI_PROVIDER=gemini
+GEMINI_API_KEY=AQ...
+GEMINI_MODEL=gemini-3.5-flash
+GEMINI_EMBEDDING_MODEL=gemini-embedding-001
 
-# JWT
-JWT_SECRET=your_jwt_secret_key
+# Security Secrets
+JWT_SECRET=your_jwt_secret_at_least_32_characters_long
+AI_SERVICE_API_KEY=your_internal_shared_secret_key
 ```
 
 > ⚠️ **Tuyệt đối không** commit file `.env` chứa credentials thực lên Git.
 
 ### Lựa chọn khởi chạy
 
-Bạn có thể chọn 1 trong 2 cách khởi chạy (Xem chi tiết tại [`docs/RUN_GUIDE.md`](./docs/RUN_GUIDE.md)):
+Bạn có thể chọn 1 trong 3 cách khởi chạy (Xem chi tiết tại [`docs/Deployment_Guide.md`](./docs/Deployment_Guide.md) và [`docs/RUN_GUIDE.md`](./docs/RUN_GUIDE.md)):
 
-* **🌟 Cách 1: Khởi chạy Trọn Gói 1 Lệnh (All-In-One Docker — Khuyên dùng khi Demo / Nộp bài):**
+* **🛡️ Cách 1: Triển khai Cụm Production Chuẩn Bảo Mật (Nginx HTTPS 80/443 + Mạng Nội Bộ Cô Lập):**
+  ```bash
+  docker compose --env-file .env -f infrastructure/docker-compose/docker-compose.prod.yml -p atc-prod up --build -d
+  ```
+  Truy cập Web Client tại: `https://localhost` &nbsp;|&nbsp; Swagger UI: `https://localhost/api/swagger-ui/index.html`
+
+* **🌟 Cách 2: Khởi chạy All-In-One Local Demo (`docker-compose.full.yml`):**
   ```bash
   docker compose -f docker-compose.full.yml up --build -d
   ```
   Truy cập Web Client tại: `http://localhost:3000`
 
-* **🛠️ Cách 2: Khởi chạy Chế độ Lập trình (Dev Mode — Hot Reload khi đang code):**
+* **🛠️ Cách 3: Khởi chạy Chế độ Lập trình (Dev Mode — Hot Reload khi đang code):**
 
 ---
 
@@ -307,7 +316,7 @@ flowchart TD
 
     subgraph Generation ["3️⃣ Prompt & Generation (FastAPI)"]
         VSEARCH --> PROMPT["Prompt Orchestration\n• System Instructions\n• < sources > Untrusted Chunks </ sources >"]
-        PROMPT --> LLM["LLM Provider\n(Gemini 2.5 / GPT-4o)"]
+        PROMPT --> LLM["LLM Provider\n(Gemini 3.5 Flash / GPT-4o)"]
         LLM --> VALIDATE["Pydantic v2 Schema Validation\n(LessonPlanOutput / QuizOutput)"]
         VALIDATE --> CITE["Citation Resolver\n(source_chunk_ids → Doc + Page)"]
     end
@@ -349,18 +358,19 @@ Chất lượng AI được đánh giá trên ~20–30 mẫu output với các c
 
 | Tính năng | Trạng thái | Module |
 | :--- | :---: | :--- |
-| Authentication & JWT | 🚧 In Progress | `backend/auth` |
-| Teacher Workspace | 🚧 In Progress | `backend/workspace` |
-| Document Upload & MinIO | 🔲 Planned | `backend/document` |
-| Document Processing | 🔲 Planned | `ai-service/ingestion` |
-| RAG Retrieval | 🔲 Planned | `ai-service/retrieval` |
-| AI Lesson Planner | 🔲 Planned | `ai-service/generation` |
-| Quiz Generator + Bloom | 🔲 Planned | `ai-service/generation` |
-| Review / Edit / Regenerate | 🔲 Planned | `backend/generation` |
-| Citation Traceability | 🔲 Planned | `ai-service/generation` |
-| Word / PDF Export | 🔲 Planned | `backend/generation` |
+| Authentication & JWT | ✅ Completed | `backend/auth` |
+| Teacher Workspace | ✅ Completed | `backend/workspace` |
+| Document Upload & MinIO | ✅ Completed | `backend/document` |
+| Document Processing (768-dim pgvector) | ✅ Completed | `ai-service/ingestion` |
+| RAG Retrieval (HNSW + Threshold) | ✅ Completed | `ai-service/retrieval` |
+| AI Lesson Planner | ✅ Completed | `ai-service/generation` |
+| Quiz Generator + Bloom Taxonomy | ✅ Completed | `ai-service/generation` |
+| Rubric Generator | ✅ Completed | `ai-service/generation` |
+| Review / Edit / Regenerate & History | ✅ Completed | `backend/generation` |
+| Citation Traceability | ✅ Completed | `backend/citation` |
+| Word (DOCX) / PDF Export | ✅ Completed | `backend/export` |
 
-**Trạng thái:** 🚧 In Development &nbsp;|&nbsp; **Model:** Solo Developer &nbsp;|&nbsp; **Timeline:** 6 tháng MVP
+**Trạng thái:** ✅ MVP Production Ready &nbsp;|&nbsp; **Model:** Solo Developer &nbsp;|&nbsp; **Timeline:** 6 Sprints Completed
 
 ---
 
@@ -414,7 +424,10 @@ ai-teacher-copilot/
 | [`AI_TEACHER_COPILOT_BLUEPRINT.md`](./docs/AI_TEACHER_COPILOT_BLUEPRINT.md) | Thiết kế kiến trúc hệ thống đầy đủ |
 | [`ENGINEERING_KNOWLEDGE.md`](./docs/ENGINEERING_KNOWLEDGE.md) | Bộ tri thức kỹ thuật RAG, Provider Abstraction & Security |
 | [`UI_UX_KNOWLEDGE.md`](./docs/UI_UX_KNOWLEDGE.md) | Bộ tri thức thiết kế UI/UX, Design System & Interactions |
-| [`API_DOCS.md`](./API_DOCS.md) | REST API documentation |
+| [`FRONTEND_ARCHITECTURE.md`](./docs/FRONTEND_ARCHITECTURE.md) | Kiến trúc Frontend React 18, Zustand Stores & Data Flow |
+| [`API_DOCS.md`](./docs/API_DOCS.md) | Đặc tả OpenAPI 3.0 & Toàn bộ REST API Endpoints |
+| [`Deployment_Guide.md`](./docs/Deployment_Guide.md) | Hướng dẫn triển khai 1-Click Production & Environment Cheat-Sheet |
+| [`Disaster_Recovery_Runbook.md`](./docs/Disaster_Recovery_Runbook.md) | Quy trình sao lưu tự động & khôi phục thảm họa (DR Runbook) |
 | [`CONTRIBUTING.md`](./CONTRIBUTING.md) | Quy chuẩn phát triển & đóng góp |
 | [`CHANGELOG.md`](./CHANGELOG.md) | Lịch sử thay đổi theo phiên bản |
 | [`FUTURE_GOAL.md`](./FUTURE_GOAL.md) | Lộ trình mở rộng sau MVP |

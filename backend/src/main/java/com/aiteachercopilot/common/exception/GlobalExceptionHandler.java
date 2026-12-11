@@ -50,6 +50,27 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error("File exceeds maximum size of 50MB"));
     }
 
+    @ExceptionHandler(CorruptFileException.class)
+    public ResponseEntity<ApiResponse<Void>> handleCorruptFile(CorruptFileException ex) {
+        log.warn("Corrupt file rejected: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    @ExceptionHandler(EmptyFileException.class)
+    public ResponseEntity<ApiResponse<Void>> handleEmptyFile(EmptyFileException ex) {
+        log.warn("Empty file rejected: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    @ExceptionHandler(DocumentProcessingException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDocumentProcessing(DocumentProcessingException ex) {
+        log.error("Document processing error: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
     @ExceptionHandler(ForbiddenException.class)
     public ResponseEntity<ApiResponse<Void>> handleForbidden(ForbiddenException ex) {
         log.warn("Access denied: {}", ex.getMessage());
@@ -108,6 +129,16 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(ex.getMessage()));
     }
 
+    @ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMethodArgumentTypeMismatch(
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException ex) {
+        String paramName = ex.getName() != null ? ex.getName() : "parameter";
+        String requiredType = ex.getRequiredType() != null ? ex.getRequiredType().getSimpleName() : "expected type";
+        log.warn("Invalid parameter '{}' for type {}: {}", paramName, requiredType, ex.getValue());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error("Invalid value for parameter '" + paramName + "' (expected " + requiredType + ")"));
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiResponse<Void>> handleBadRequest(IllegalArgumentException ex) {
         log.warn("Bad request: {}", ex.getMessage());
@@ -122,6 +153,23 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(ex.getMessage()));
     }
 
+    @ExceptionHandler(org.springframework.web.reactive.function.client.WebClientResponseException.class)
+    public ResponseEntity<ApiResponse<Object>> handleWebClientException(
+            org.springframework.web.reactive.function.client.WebClientResponseException ex) {
+        log.error("AI Service returned error [{}]: {}", ex.getStatusCode(), ex.getResponseBodyAsString());
+        HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
+        if (status == null) {
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+        String body = ex.getResponseBodyAsString();
+        return ResponseEntity.status(status)
+                .body(ApiResponse.builder()
+                        .success(false)
+                        .error(body.isBlank() ? ex.getMessage() : body)
+                        .message("AI Service Error: " + ex.getStatusCode())
+                        .build());
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleGeneral(Exception ex) {
         log.error("Unhandled exception", ex);
@@ -129,3 +177,4 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error("An internal error occurred"));
     }
 }
+
