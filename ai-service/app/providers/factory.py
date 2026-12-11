@@ -60,11 +60,19 @@ class AIProviderFactory:
                 model_name=getattr(settings, "OPENAI_MODEL", "gpt-4o-mini"),
             )
         elif target == "gemini":
+            fallback_models = [
+                m.strip()
+                for m in getattr(settings, "GEMINI_FALLBACK_MODELS", "").split(",")
+                if m.strip()
+            ]
             instance = GeminiProvider(
                 api_key=settings.GEMINI_API_KEY,
                 model_name=settings.GEMINI_MODEL,
                 embedding_model=settings.GEMINI_EMBEDDING_MODEL,
                 embedding_dimension=settings.EMBEDDING_DIMENSION,
+                fallback_models=fallback_models,
+                max_retries=getattr(settings, "GEMINI_MAX_RETRIES", 2),
+                retry_base_delay=getattr(settings, "GEMINI_RETRY_BASE_DELAY_SECONDS", 1.5),
             )
         elif target == "mock":
             instance = MockAIProvider(

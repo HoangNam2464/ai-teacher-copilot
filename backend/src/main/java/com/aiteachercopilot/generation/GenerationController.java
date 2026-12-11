@@ -17,9 +17,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
 
+@Tag(name = "5. AI Content Generation & Editing", description = "RAG-grounded Lesson Plan, Quiz (Bloom Taxonomy), and Rubric generation, inline editing, and instruction-based regeneration")
 @RestController
 @RequestMapping({
         "/workspaces/{workspaceId}/generation",

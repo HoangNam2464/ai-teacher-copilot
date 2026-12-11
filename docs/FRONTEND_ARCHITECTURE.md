@@ -1,219 +1,155 @@
-# AI Teacher Copilot — Đặc Tả Kiến Trúc & Quy Chuẩn Tổ Chức Frontend
+# AI Teacher Copilot — Đặc Tả Kiến Trúc Frontend & Quản Lý Trạng Thái (`[FE-021]`)
 
-> ⚠️ Token màu, radius, phân loại trang, và công thức craft/polish đã chuyển về SOURCE_OF_TRUTH.md. File này chỉ giữ phần đặc tả nghiệp vụ/component logic riêng, không được định nghĩa lại token hay quy tắc composition.
-> Stack: React 18, Vite, Zustand, React Router v6, Axios, Vanilla CSS / SCSS Tokens.
-
----
-
-## 1. TỔNG QUAN NGUYÊN TẮC THIẾT KẾ FRONTEND
-
-Cấu trúc Frontend của AI Teacher Copilot được xây dựng theo mô hình **Domain-Driven Modular Architecture (Feature-First)** kết hợp với **Shared Core Layer**, tuân thủ 4 nguyên tắc cốt lõi:
-
-1. **Feature-Sliced**: Toàn bộ mã nguồn liên quan đến một nghiệp vụ nằm trọn trong thư mục feature tương ứng (`components/`, `hooks/`, `services/`, `types/`, `pages/`).
-2. **Pure Shared Core**: Tầng `core/` chỉ chứa các thành phần dùng chung độc lập, **zero-domain-logic**, được tái sử dụng bởi ít nhất 2 feature trở lên.
-3. **Single Source of Truth (SSOT) Routing**: Toàn bộ URL đường dẫn được tập trung hóa trong file hằng số `paths.js`.
-4. **Unidirectional Dependency (Quy tắc phụ thuộc một chiều)**: Kiểm soát chặt chẽ ranh giới import giữa các tầng.
+> **Stack thực tế (`frontend/`)**: React 18 + Vite 5 + Zustand + React Router v6 + Axios + Tailwind CSS / Design Tokens + `react-i18next` (`vi` / `en`).  
+> **Đồng bộ mã nguồn**: Phản ánh 100% cây thư mục thực tế trong `frontend/src/` trên nhánh `develop`.
 
 ---
 
-## 2. BẢN ĐỒ CẤU TRÚC THƯ MỤC CHI TIẾT (`frontend/src/`)
+## 1. Nguyên tắc Kiến trúc Cốt lõi
+
+1. **Gateway-Only Communication**: Toàn bộ yêu cầu từ trình duyệt đi qua Axios instance duy nhất ([services/api.js](file:///d:/DU_AN_2026/Python/ai-teacher-copilot/frontend/src/services/api.js)) tới Spring Boot REST Gateway (`/api/*`). Trình duyệt **tuyệt đối không** gọi trực tiếp FastAPI AI Service.
+2. **Zustand Reactive State + Cross-Account Isolation**: Trạng thái phiên đăng nhập (`useAuthStore`) và không gian làm việc (`useWorkspaceStore`) được cô lập chặt chẽ; mỗi lần đăng nhập mới hoặc đăng xuất đều tự động gọi `useWorkspaceStore.getState().reset()` để ngăn rò rỉ cache giữa các tài khoản giáo viên.
+3. **Single Source of Truth (SSOT) Routing**: Toàn bộ đường dẫn ứng dụng được định nghĩa tập trung tại [routes/paths.js](file:///d:/DU_AN_2026/Python/ai-teacher-copilot/frontend/src/routes/paths.js) và bảo vệ qua [routes/PrivateRoute.jsx](file:///d:/DU_AN_2026/Python/ai-teacher-copilot/frontend/src/routes/PrivateRoute.jsx).
+4. **Draft-First & Citation-Grounded UI**: Mọi học liệu AI sinh ra hiển thị kèm `DraftDisclaimerBanner`, huy hiệu trích dẫn (`CitationBadge` + `CitationModal` / `SourceDrawer`), hỗ trợ chỉnh sửa trực tiếp (`InlineLessonEditor`, `QuizCanvas`) và tái tạo cục bộ (`LocalRegenerateModal`).
+
+---
+
+## 2. Bản đồ Cấu trúc Thư mục Thực tế (`frontend/src/`)
 
 ```text
 frontend/src/
-├── app/                                    # TẦNG 1: BOOTSTRAP & ROUTING
-│   ├── routes/
-│   │   ├── paths.js                        # SSOT Dictionary URL (/login, /workspaces, /lesson-planner,...)
-│   │   ├── AppRoutes.jsx                   # Master Routes & Layout Wrappers (<Outlet />)
-│   │   └── PrivateRoute.jsx                # Route Guard (Auth & Active Workspace verification)
-│   └── App.jsx                             # Root Component bọc Providers & Layout
-│
-├── core/                                   # TẦNG 2: SHARED CORE (Zero-Domain-Logic)
-│   ├── components/                         # UI Primitives & Shared Widgets
-│   │   ├── ui/                             # Button, Input, Dropdown, Card, Badge, Spinner, Alert
-│   │   ├── feedback/                       # Toast, ConfirmModal, EmptyState, ErrorBoundary
-│   │   ├── datatable/                      # DataTableWrapper (Table bọc phân trang & lọc)
-│   │   ├── export/                         # ExportDropdown.jsx (Nút bấm xuất file PDF/Word)
-│   │   └── citation/                       # CitationBadge.jsx, CitationDrawer.jsx
-│   │
-│   ├── layouts/                            # Master Layouts (React Router Outlet)
-│   │   ├── DashboardLayout.jsx             # Sidebar + Header + Workspace Selector + <Outlet />
-│   │   ├── AuthLayout.jsx                  # Clean centered layout cho Login/Register (Nhóm A - xem SOURCE_OF_TRUTH.md)
-│   │   └── FocusLayout.jsx                 # Fullscreen layout cho editor soạn giáo án/đề thi
-│   │
-│   ├── services/                           # Shared Infrastructure Services
-│   │   ├── client.js                       # Axios instance (Base URL, JWT Bearer, 401 Interceptor)
-│   │   ├── endpoints.js                    # Hằng số URL endpoint backend
-│   │   └── exportService.js                # Service xử lý download Blob file (Word/PDF)
-│   │
-│   ├── store/                              # Global State (Zustand)
-│   │   ├── authStore.js                    # Token, User profile, isAuthenticated, login, logout
-│   │   └── workspaceStore.js               # Active workspace, workspace list, switchWorkspace
-│   │
-│   ├── hooks/                              # Shared Custom Hooks
-│   │   ├── useAuth.js                      # Tiện ích đăng nhập/đăng xuất
-│   │   ├── useWorkspace.js                 # Hook lấy và chuyển đổi workspace
-│   │   ├── useDebounce.js                  # Hỗ trợ tìm kiếm realtime
-│   │   └── useClipboard.js                 # Copy nội dung giáo án / đề thi
-│   │
-│   ├── utils/                              # Pure Helper Functions
-│   │   ├── downloadHelper.js               # Kích hoạt tải file từ Blob stream
-│   │   ├── formatters.js                   # formatDate, formatFileSize
-│   │   └── validators.js                   # validateEmail, sanitizeInput
-│   │
-│   ├── types/                              # Shared Data Types
-│   │   ├── common.types.js                 # ApiResponse, PaginationMeta
-│   │   └── citation.types.js               # CitationSource, ProvenanceMetadata
-│   │
-│   └── constants/                          # System Constants
-│       ├── sidebarData.js                  # Config-driven menu thanh bên
-│       └── appConfig.js                    # File upload limits (50MB), default configs
-│
-├── features/                               # TẦNG 3: DOMAIN-DRIVEN FEATURE MODULES
-│   │
-│   ├── auth/                               # Phân hệ Xác thực
-│   │   ├── components/                     # LoginForm.jsx, RegisterForm.jsx, PasswordStrengthMeter.jsx
-│   │   ├── services/                       # authApi.js (login, register)
-│   │   ├── types/                          # auth.types.js (LoginRequest, AuthResponse)
-│   │   └── pages/                          # LoginPage.jsx, RegisterPage.jsx
-│   │
-│   ├── workspace/                          # Phân hệ Quản lý Workspace
-│   │   ├── components/                     # WorkspaceCard.jsx, CreateWorkspaceModal.jsx
-│   │   ├── services/                       # workspaceApi.js
-│   │   ├── types/                          # workspace.types.js (Workspace, CreateWorkspaceDto)
-│   │   └── pages/                          # WorkspaceListPage.jsx
-│   │
-│   ├── documents/                          # Phân hệ Tài liệu & Knowledge Base
-│   │   ├── components/                     # DocumentUploader.jsx (Dropzone), DocumentTable.jsx
-│   │   ├── services/                       # documentApi.js (upload, list, delete)
-│   │   ├── types/                          # document.types.js (Document, ProcessingStatus)
-│   │   └── pages/                          # DocumentManagementPage.jsx
-│   │
-│   ├── lesson-planner/                     # Phân hệ Soạn Giáo Án AI
-│   │   ├── components/                     # LessonConfigForm.jsx, LessonSectionCard.jsx, RegenerateModal.jsx
-│   │   ├── hooks/                          # useLessonPlanEditor.js
-│   │   ├── services/                       # lessonPlannerApi.js
-│   │   ├── types/                          # lessonPlan.types.js (LessonPlan, LessonSection, Objective)
-│   │   └── pages/                          # LessonPlannerPage.jsx, LessonDetailPage.jsx
-│   │
-│   ├── quiz-generator/                     # Phân hệ Sinh Đề Thi / Câu Hỏi AI
-│   │   ├── components/                     # QuizConfigForm.jsx, MCQQuestionCard.jsx, BloomTaxonomyTag.jsx
-│   │   ├── hooks/                          # useQuizEditor.js
-│   │   ├── services/                       # quizApi.js
-│   │   ├── types/                          # quiz.types.js (Quiz, QuizQuestion, MCQOption, BloomLevel)
-│   │   └── pages/                          # QuizGeneratorPage.jsx, QuizDetailPage.jsx
-│   │
-│   └── history/                            # Phân hệ Lịch sử & Review
-│       ├── components/                     # VersionLineageTree.jsx, HistoryTable.jsx, ReviewStatusBadge.jsx
-│       ├── services/                       # historyApi.js
-│       ├── types/                          # history.types.js (GenerationHistoryRecord, VersionChain)
-│       └── pages/                          # HistoryListPage.jsx
-│
-├── styles/                                 # TẦNG 4: DESIGN SYSTEM & TOKENS
-│   ├── variables.css                       # HSL Color tokens, Typography, Spacing, Shadows
-│   ├── base.css                            # CSS Reset & base element styling
-│   ├── components.css                      # Styling cho các shared UI components
-│   ├── layout.css                          # Styling cho Header, Sidebar, Dashboard grid
-│   └── main.css                            # Entry point gom toàn bộ styles
-│
-├── main.jsx                                # React Root Bootstrap
-└── index.html
+├── App.jsx                                 # Root App bọc QueryProvider, AuthContext, ErrorBoundary & AppRoutes
+├── main.jsx                                # Vite Entrypoint nạp i18n & CSS Design Tokens
+├── config/
+│   ├── api.js                              # API_CONFIG (baseURL = VITE_API_URL || '/api', timeout = 120000ms)
+│   ├── appConfig.js                        # Cấu hình giới hạn upload (50MB), định dạng PDF/DOCX/TXT
+│   └── sidebarData.js                      # Cấu hình điều hướng Sidebar của DashboardLayout
+├── routes/
+│   ├── paths.js                            # Từ điển hằng số URL (PATHS.*)
+│   ├── AppRoutes.jsx                       # Cây định tuyến PublicLayout / AuthLayout / PrivateRoute + DashboardLayout
+│   └── PrivateRoute.jsx                    # Route Guard xác thực JWT
+├── layouts/
+│   ├── PublicLayout.jsx                    # Layout trang chủ giới thiệu (Header + Footer)
+│   ├── AuthLayout.jsx                      # Layout tối giản căn giữa cho Login / Register / Forgot / Verify
+│   ├── DashboardLayout.jsx                 # Layout chính cho giáo viên (Sidebar, Header, Workspace Switcher)
+│   └── FocusLayout.jsx                     # Layout tập trung khi biên tập học liệu
+├── stores/                                 # Tầng Quản lý Trạng thái Toàn cục (Zustand)
+│   ├── authStore.js                        # useAuthStore: token, user, isAuthenticated, setAuth, updateUser, logout
+│   ├── workspaceStore.js                   # useWorkspaceStore: workspaces, activeWorkspace, CRUD & cache-first sync
+│   ├── useNotificationsStore.js            # Quản lý hàng đợi thông báo & trạng thái tiến trình
+│   └── gamificationStore.js                # Chuỗi hoạt động và thống kê sử dụng của giáo viên
+├── services/                               # Tầng Giao tiếp API (Axios)
+│   ├── api.js                              # Axios Client trung tâm + Request JWT Interceptor + 401 Refresh/Redirect
+│   ├── auth.js                             # Đăng ký, đăng nhập, OAuth (Google/Apple/Facebook), quên mật khẩu, tokenStorage
+│   ├── user.js                             # Hồ sơ giáo viên (/users/me), đổi mật khẩu, cài đặt thông báo & gói cước
+│   ├── workspace.js                        # CRUD Workspace (/workspaces)
+│   ├── documents.js                        # Upload Multipart PDF/DOCX/TXT, polling trạng thái ingestion, xóa tài liệu
+│   ├── generation.js                       # Sinh Lesson Plan, Quiz (Bloom), Rubric, lưu chỉnh sửa inline & regenerate
+│   ├── history.js                          # Truy vấn lịch sử học liệu, chuỗi phiên bản (lineage) & cây phiên bản (tree)
+│   ├── citation.js                         # Giải nghĩa nguồn trích dẫn (chunk, số trang, độ tương đồng cosine)
+│   └── export.js                           # Xuất và tải xuống Blob DOCX / PDF (học sinh & giáo viên)
+├── features/                               # Các Module Nghiệp vụ Chuyên sâu
+│   ├── workspace/components/               # WorkspaceCreateEditModal, WorkspaceDeleteConfirmModal
+│   ├── documents/components/               # DocumentUploadZone, DocumentRow, DocumentDetailModal
+│   ├── lesson-planner/components/          # LessonPlanCanvas, ActivityTimelineItem, LocalRegenerateModal
+│   ├── quiz-generator/components/          # QuizCanvas, QuestionCard, LocalRegenerateModal
+│   └── history/components/                 # HistoryRow, HistoryDetailModal
+├── components/                             # Thành phần Giao diện Tái sử dụng
+│   ├── ui/                                 # Button, Card, Input, Badge, Alert, Spinner, ErrorBoundary, BloomTaxonomyTag
+│   ├── citation/                           # CitationBadge, CitationModal, SourceCitationPanel
+│   ├── export/                             # ExportDropdown, ExportModal, QuizExportButtons
+│   ├── history/                            # RegenerationModal, VersionCompareView, VersionTreeDrawer
+│   ├── lesson-planner/                     # InlineLessonEditor
+│   ├── quiz/                               # BloomBadge, BloomFilter, BloomFilterBar
+│   ├── rubric/                             # RubricTableView
+│   └── landing/                            # HeroSection, FeaturesSection, HowItWorksSection, CTASection...
+├── core/components/feedback/               # DraftDisclaimerBanner, InsufficientEvidenceAlert, EmptyState
+├── pages/                                  # Các Trang theo Route
+│   ├── landing/HomePage.jsx
+│   ├── auth/                               # LoginPage, RegisterPage, ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage, OnboardingPage
+│   ├── dashboard/                          # DashboardHomePage, AnalyticsPage
+│   ├── workspace/WorkspaceListPage.jsx
+│   ├── documents/DocumentManagementPage.jsx
+│   ├── lesson-planner/LessonPlannerPage.jsx
+│   ├── quiz-generator/QuizGeneratorPage.jsx
+│   ├── history/HistoryListPage.jsx
+│   └── settings/                           # SettingsPage, Profile, Account, Appearance, Notification, Subscription
+├── hooks/                                  # useAuth, useWorkspace, useAutoSave, useDebounce
+├── lib/                                    # i18n.js (đa ngôn ngữ Việt/Anh), utils.js
+└── locales/                                # vi.json, en.json
 ```
 
 ---
 
-## 3. QUY TẮC PHỤ THUỘC BẤT KHẢ XÂM PHẠM (DEPENDENCY RULES)
+## 3. Kiến trúc Quản lý Trạng thái (Zustand Stores)
 
-```text
-┌─────────────────────────────────────────────────────────────┐
-│                          app/                               │
-│              (Bootstrap, Routing, Providers)                │
-│└───────────────┬─────────────────────────────┬──────────────┘
-│                │                             │
-│                ▼                             ▼
-┌───────────────────────────────┐     ┌───────────────────────┐
-│          features/*           │ ──> │         core/         │
-│ (auth, workspace, lesson,...) │     │ (UI, services, store) │
-└───────────────────────────────┘     └───────────────────────┘
-                │                                 ▲
-                │         NGHIÊM CẤM:             │
-                ├─────────────────────────────────┘
-                │ Core KHÔNG ĐƯỢC import Feature
-                │
-                ▼
-        NGHIÊM CẤM: Feature A ──x──> Feature B
-        (Không import chéo giữa các Feature)
+```mermaid
+flowchart LR
+    UI["React Pages & Feature Canvases"] --> AUTH["useAuthStore\n(token, user, isAuthenticated)"]
+    UI --> WS["useWorkspaceStore\n(workspaces, activeWorkspace)"]
+    UI --> NOTIF["useNotificationsStore\n(toasts, async job alerts)"]
+    AUTH -- "login / logout -> reset()" --> WS
+    WS --> SVC["Domain Services\n(workspace, documents, generation,\nhistory, citation, export)"]
+    SVC --> AXIOS["Axios Client (services/api.js)\n• Inject Authorization: Bearer <JWT>\n• Handle 401 Refresh / Logout Redirect"]
+    AXIOS --> BE["Spring Boot REST Gateway (/api/*)"]
 ```
 
-1. **Rule 1 (`app` → `features` & `core`)**: `app/` được phép import từ cả `features/` và `core/`.
-2. **Rule 2 (`features` → `core`)**: Mọi feature được phép import từ `core/`.
-3. **Rule 3 (`core` ❌ `features`)**: `core/` tuyệt đối **không** được import từ `features/`.
-4. **Rule 4 (`feature A` ❌ `feature B`)**: Các feature **không** được import trực tiếp file nội bộ của nhau. Nếu cần dùng chung, hãy chuyển component/logic đó lên `core/`.
+### 3.1. `useAuthStore` ([stores/authStore.js](file:///d:/DU_AN_2026/Python/ai-teacher-copilot/frontend/src/stores/authStore.js))
+- **State**: `token`, `user`, `isAuthenticated`.
+- **Actions**:
+  - `setAuth(token, user)`: Lưu JWT qua `tokenStorage`, lưu `user` vào `localStorage`, gọi `useWorkspaceStore.getState().reset()` để xóa sạch cache workspace cũ.
+  - `updateUser(updatedFields)`: Cập nhật thông tin hồ sơ giáo viên đồng bộ giữa RAM và `localStorage`.
+  - `logout()`: Xóa token, `active_workspace_id`, reset `workspaceStore` và đưa trạng thái về khách.
+
+### 3.2. `useWorkspaceStore` ([stores/workspaceStore.js](file:///d:/DU_AN_2026/Python/ai-teacher-copilot/frontend/src/stores/workspaceStore.js))
+- **State**: `workspaces`, `activeWorkspace`, `currentUserId`, `isLoading`, `isInitialized`, `error`.
+- **Chiến lược Cache-First**: `fetchWorkspaces(force = false)` kiểm tra `isInitialized` và đối chiếu `currentUserId` với `authUserId`. Nếu cùng giáo viên và đã tải danh sách, store trả về tức thì không phát sinh request thừa.
+- **Khôi phục ngữ cảnh**: Tự động đồng bộ `active_workspace_id` với `localStorage`; khi xóa workspace đang mở sẽ tự động chuyển `activeWorkspace` sang workspace kế tiếp (hoặc `null`).
 
 ---
 
-## 4. TIÊU CHUẨN ĐƯA CODE VÀO `core/` (BỘ LỌC 3 TIÊU CHÍ)
+## 4. Luồng Dữ liệu Điển hình: Upload → RAG Generation → Citation → Export
 
-Để tránh biến `core/` thành "thùng rác chứa code tạm bợ", chỉ đưa vào `core/` khi thỏa mãn đồng thời:
-1. **Zero Domain Logic**: Không chứa nghiệp vụ đặc thù (môn học, Bloom taxonomy, schema giáo án).
-2. **Multi-Feature Usage**: Được sử dụng thực tế ở **ít nhất 2 feature trở lên**.
-3. **High Reusability**: Là UI primitive (Button, Modal, Card), hạ tầng mạng (Axios), hoặc State dùng chung toàn app (Auth, Workspace).
+```mermaid
+sequenceDiagram
+    actor T as Giáo viên (Browser)
+    participant P as LessonPlannerPage / QuizGeneratorPage
+    participant A as Axios Client (api.js)
+    participant SB as Spring Boot (/api)
+    participant FA as FastAPI AI Service (Internal)
 
----
+    T->>P: 1. Tải tài liệu PDF/DOCX vào Active Workspace
+    P->>A: POST /api/workspaces/{wsId}/documents (Multipart)
+    A->>SB: Kèm Header Authorization: Bearer <JWT>
+    SB-->>P: 201 Created (processingStatus = PENDING)
+    loop Polling mỗi 1.5–2s
+        P->>A: GET /api/workspaces/{wsId}/documents
+        SB-->>P: processingStatus = READY (chunkCount > 0)
+    end
 
-## 5. QUY CHUẨN DATA CONTRACT & TYPES PER FEATURE
+    T->>P: 2. Nhập Chủ đề / Khối lớp / Thời lượng / Phân bổ Bloom
+    P->>A: POST /api/workspaces/{wsId}/generate/lesson-plan (hoặc /quiz)
+    A->>SB: Xác thực quyền sở hữu Workspace
+    SB->>FA: POST /generation/lesson-plan (X-API-Key nội bộ)
+    FA-->>SB: JSON chuẩn Schema + source_chunk_ids (hoặc insufficient_evidence)
+    SB-->>P: Lưu generated_contents (v1, DRAFT) + content_citations
 
-Mỗi feature bắt buộc có thư mục `types/` định nghĩa cấu trúc dữ liệu, đồng bộ 1:1 với Pydantic schema của FastAPI và DTO của Spring Boot:
-
-- `features/lesson-planner/types/lessonPlan.types.js`:
-  ```javascript
-  /**
-   * @typedef {Object} LessonSection
-   * @property {string} title
-   * @property {number} duration_minutes
-   * @property {string} content
-   * 
-   * @typedef {Object} LessonPlan
-   * @property {string} title
-   * @property {string} subject
-   * @property {string} grade_level
-   * @property {number} duration_minutes
-   * @property {string[]} objectives
-   * @property {LessonSection[]} sections
-   * @property {string[]} materials_needed
-   * @property {string[]} source_chunk_ids
-   * @property {boolean} insufficient_evidence
-   */
-  ```
-
-- `features/quiz-generator/types/quiz.types.js`:
-  ```javascript
-  /**
-   * @typedef {Object} QuizQuestion
-   * @property {number} question_number
-   * @property {"MCQ" | "SHORT_ANSWER"} type
-   * @property {string} question_text
-   * @property {string[]|null} options
-   * @property {string} correct_answer
-   * @property {string} explanation
-   * @property {string} bloom_taxonomy_level
-   * @property {string[]} source_chunk_ids
-   * 
-   * @typedef {Object} Quiz
-   * @property {string} title
-   * @property {string} subject
-   * @property {string} grade_level
-   * @property {string} topic
-   * @property {"EASY" | "MEDIUM" | "HARD"} difficulty
-   * @property {QuizQuestion[]} questions
-   * @property {boolean} insufficient_evidence
-   */
-  ```
+    alt Không đủ ngữ cảnh (insufficient_evidence)
+        P-->>T: Hiển thị InsufficientEvidenceAlert (không bịa nội dung)
+    else Sinh thành công
+        P-->>T: Render DraftDisclaimerBanner + Canvas + CitationBadge
+        T->>P: 3. Bấm CitationBadge xem trích dẫn hoặc sửa Inline & Lưu
+        P->>A: PUT /api/workspaces/{wsId}/generate/{id}
+        T->>P: 4. Xuất file Word (DOCX) hoặc PDF
+        P->>A: GET /api/workspaces/{wsId}/export/{id}?format=docx (responseType: blob)
+        A-->>T: downloadHelper kích hoạt tải tệp về máy
+    end
+```
 
 ---
 
-## 6. XỬ LÝ KHẢ NĂNG XUẤT BẢN WORD / PDF (EXPORT CAPABILITY)
+## 5. Bảo vệ Tuyến đường & Xử lý Lỗi Giao diện (`[FE-020]`)
 
-Export không phải là một Page độc lập mà là một **Shared Capability**.
-- **Service**: `core/services/exportService.js` gọi `POST /api/workspaces/{id}/export/{generationId}?format=PDF|DOCX` nhận binary blob.
-- **Component**: `core/components/export/ExportDropdown.jsx` hiển thị nút dropdown "Xuất tài liệu (Word/PDF)" gắn trên thanh công cụ của Lesson Planner, Quiz Generator, và History Page.
-- **Helper**: `core/utils/downloadHelper.js` kích hoạt trình duyệt lưu file về máy giáo viên.
+- **Route Guard ([PrivateRoute.jsx](file:///d:/DU_AN_2026/Python/ai-teacher-copilot/frontend/src/routes/PrivateRoute.jsx))**: Chặn mọi truy cập chưa đăng nhập vào `/dashboard/*`, chuyển hướng an toàn về `/login`.
+- **Error Boundary ([ErrorBoundary.jsx](file:///d:/DU_AN_2026/Python/ai-teacher-copilot/frontend/src/components/ui/ErrorBoundary.jsx))**: Bọc toàn ứng dụng để bắt lỗi render không mong muốn, giữ giao diện ổn định không trắng trang.
+- **Đa ngôn ngữ (`react-i18next`)**: Khởi tạo tại [lib/i18n.js](file:///d:/DU_AN_2026/Python/ai-teacher-copilot/frontend/src/lib/i18n.js) với hai bộ từ điển đầy đủ Tiếng Việt (`locales/vi.json`) và Tiếng Anh (`locales/en.json`).

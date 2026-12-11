@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
 
@@ -16,6 +17,7 @@ import java.util.UUID;
  * Workspace REST controller.
  * All endpoints require authentication and enforce workspace ownership.
  */
+@Tag(name = "3. Teacher Workspaces", description = "Multi-tenant K-12 subject/grade workspace management with strict ownership isolation")
 @RestController
 @RequestMapping("/workspaces")
 @RequiredArgsConstructor

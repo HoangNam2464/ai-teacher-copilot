@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,6 +20,7 @@ import java.util.UUID;
  * Provides dedicated endpoints for workspace history, content type filtering,
  * hierarchical version tree navigation, and lineage traceability.
  */
+@Tag(name = "6. Generation History & Versioning", description = "Workspace generation history, version lineage chains, and hierarchical version tree navigation")
 @RestController
 @RequiredArgsConstructor
 public class HistoryController {

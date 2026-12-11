@@ -9,6 +9,7 @@ Verifies Acceptance Criteria:
 
 import io
 import math
+import os
 import uuid
 import pytest
 import pytest_asyncio
@@ -69,7 +70,8 @@ def minio_harness():
     from testcontainers.community.minio import MinioContainer
 
     global _minio_container
-    container = MinioContainer(image="minio/minio:latest")
+    minio_image = os.environ.get("TESTCONTAINERS_MINIO_IMAGE", "cgr.dev/chainguard/minio:latest")
+    container = MinioContainer(image=minio_image)
     container.start()
     _minio_container = container
     yield container

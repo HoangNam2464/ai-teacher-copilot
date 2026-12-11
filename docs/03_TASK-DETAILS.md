@@ -2160,7 +2160,7 @@ Báo cáo an ninh xác nhận không có rò rỉ dữ liệu giữa các giáo 
 - **Sprint:** Sprint 6 - Production & Handover
 - **Priority:** High
 - **Assignee Type:** DevOps Engineer
-- **Status:** TO DO
+- **Status:** DONE
 - **Dependencies:** is blocked by ATC-501
 
 **Description:**
@@ -2179,7 +2179,7 @@ Image build nhẹ, non-root user và không chứa công cụ build thừa thãi
 - **Sprint:** Sprint 6 - Production & Handover
 - **Priority:** High
 - **Assignee Type:** DevOps Engineer
-- **Status:** TO DO
+- **Status:** DONE
 - **Dependencies:** is blocked by ATC-501
 
 **Description:**
@@ -2198,7 +2198,7 @@ Cổng PostgreSQL, FastAPI không bị lộ ra ngoài Internet; chỉ mở cổn
 - **Sprint:** Sprint 6 - Production & Handover
 - **Priority:** High
 - **Assignee Type:** QA Engineer
-- **Status:** TO DO
+- **Status:** DONE
 - **Dependencies:** is blocked by ATC-501
 
 **Description:**
@@ -2217,7 +2217,7 @@ Toàn bộ container khởi chạy ổn định; giao tiếp nội bộ thông s
 - **Sprint:** Sprint 6 - Production & Handover
 - **Priority:** High
 - **Assignee Type:** DevOps Engineer
-- **Status:** TO DO
+- **Status:** DONE
 - **Dependencies:** is blocked by ATC-601
 
 **Description:**
@@ -2236,7 +2236,7 @@ Nginx chuyển hướng đúng SPA routes; cấu hình HTTPS SSL và security he
 - **Sprint:** Sprint 6 - Production & Handover
 - **Priority:** High
 - **Assignee Type:** QA Engineer
-- **Status:** TO DO
+- **Status:** DONE
 - **Dependencies:** is blocked by ATC-601
 
 **Description:**
@@ -2255,7 +2255,7 @@ Không có lỗi CORS trên môi trường production; điểm bảo mật heade
 - **Sprint:** Sprint 6 - Production & Handover
 - **Priority:** Medium
 - **Assignee Type:** DevOps Engineer
-- **Status:** TO DO
+- **Status:** DONE
 - **Dependencies:** is blocked by ATC-601
 
 **Description:**
@@ -2274,7 +2274,7 @@ Script chạy tự động qua cron job hàng ngày và lưu trữ bản backup 
 - **Sprint:** Sprint 6 - Production & Handover
 - **Priority:** Medium
 - **Assignee Type:** DevOps Engineer
-- **Status:** TO DO
+- **Status:** DONE
 - **Dependencies:** is blocked by ATC-601
 
 **Description:**
@@ -2293,7 +2293,7 @@ Tài liệu Runbook chi tiết từng bước khôi phục dữ liệu trên mô
 - **Sprint:** Sprint 6 - Production & Handover
 - **Priority:** Medium
 - **Assignee Type:** QA Engineer
-- **Status:** TO DO
+- **Status:** DONE
 - **Dependencies:** is blocked by ATC-601
 
 **Description:**
@@ -2312,7 +2312,7 @@ Dữ liệu phục hồi nguyên vẹn 100% không bị mất mát hay lỗi ind
 - **Sprint:** Sprint 6 - Production & Handover
 - **Priority:** High
 - **Assignee Type:** Backend Engineer
-- **Status:** TO DO
+- **Status:** DONE
 - **Dependencies:** is blocked by ATC-501, ATC-502, ATC-503, ATC-504, ATC-505
 
 **Description:**
@@ -2331,7 +2331,7 @@ File API_DOCS.md và Swagger UI hiển thị đủ mô tả request/response c�
 - **Sprint:** Sprint 6 - Production & Handover
 - **Priority:** High
 - **Assignee Type:** Frontend Engineer
-- **Status:** TO DO
+- **Status:** DONE
 - **Dependencies:** is blocked by ATC-501, ATC-502, ATC-503, ATC-504, ATC-505
 
 **Description:**
@@ -2350,7 +2350,7 @@ Tài liệu FRONTEND_ARCHITECTURE.md được cập nhật đồng bộ với m�
 - **Sprint:** Sprint 6 - Production & Handover
 - **Priority:** High
 - **Assignee Type:** DevOps Engineer
-- **Status:** TO DO
+- **Status:** DONE
 - **Dependencies:** is blocked by ATC-501, ATC-502, ATC-503, ATC-504, ATC-505
 
 **Description:**
@@ -2369,7 +2369,7 @@ File README.md và Deployment Guide hướng dẫn chi tiết các bước setup
 - **Sprint:** Sprint 6 - Production & Handover
 - **Priority:** High
 - **Assignee Type:** QA Engineer
-- **Status:** TO DO
+- **Status:** DONE
 - **Dependencies:** is blocked by ATC-501, ATC-502, ATC-503, ATC-504, ATC-505
 
 **Description:**
@@ -2388,7 +2388,7 @@ Báo cáo tổng kết chất lượng SPQM hoàn chỉnh sẵn sàng cho hội 
 - **Sprint:** Sprint 6 - Production & Handover
 - **Priority:** High
 - **Assignee Type:** QA Engineer
-- **Status:** TO DO
+- **Status:** DONE
 - **Dependencies:** is blocked by ATC-601, ATC-604
 
 **Description:**
@@ -2407,7 +2407,7 @@ Kiểm thử nghiệm thu toàn diện 11 tính năng MVP theo đúng tiêu chí
 - **Sprint:** Sprint 6 - Production & Handover
 - **Priority:** High
 - **Assignee Type:** QA Engineer
-- **Status:** TO DO
+- **Status:** DONE
 - **Dependencies:** is blocked by ATC-601, ATC-604
 
 **Description:**

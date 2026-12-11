@@ -16,12 +16,14 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.stream.Collectors;
 
 /**
  * REST controller for citation resolution and provenance tracking.
  * Exposes endpoints for frontend citation badges, source drawers, and verification panels.
  */
+@Tag(name = "7. Citation Traceability", description = "Source chunk provenance resolution, page numbers, similarity scores, and document citation lookups")
 @RestController
 @RequestMapping({
         "/workspaces/{workspaceId}/citations",
