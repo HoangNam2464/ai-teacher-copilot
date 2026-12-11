@@ -32,11 +32,23 @@ LOCK_DIR="${BACKUP_ROOT}/.atc-backup-lock"
 mkdir "${LOCK_DIR}" || { echo "Another backup is running (or stale lock exists)." >&2; exit 1; }
 STOPPED=()
 COMPLETE=false
+wait_ready() {
+    local service="$1" status attempt
+    for ((attempt=0; attempt<120; attempt++)); do
+        status="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$service")" || return 1
+        case "$status" in healthy|running) return 0;; exited|dead) return 1;; esac
+        sleep 1
+    done
+    return 1
+}
 cleanup() {
     local rc=$? i
     trap - EXIT
     for ((i=${#STOPPED[@]}-1; i>=0; i--)); do
-        docker start "${STOPPED[i]}" >/dev/null || rc=1
+        if ! docker start "${STOPPED[i]}" >/dev/null || ! wait_ready "${STOPPED[i]}"; then
+            echo "Failed to restart/verify ${STOPPED[i]}; manual recovery required" >&2
+            rc=1
+        fi
     done
     if [[ "${COMPLETE}" != true ]]; then
         echo "Backup incomplete; do not use ${RUN_DIR}" >&2
@@ -50,6 +62,7 @@ trap 'exit 143' TERM
 for service in "${NGINX_CONTAINER:-atc-prod-nginx}" "${BACKEND_CONTAINER:-atc-prod-backend}" "${AI_CONTAINER:-atc-prod-ai-service}" "${MINIO_CONTAINER}"; do
     running="$(docker inspect -f '{{.State.Running}}' "$service")"
     if [[ "$running" == true ]]; then
+        [[ "${ALLOW_MAINTENANCE_DOWNTIME:-false}" == true ]] || { echo "Running services detected; set ALLOW_MAINTENANCE_DOWNTIME=true during an approved maintenance window." >&2; exit 1; }
         STOPPED+=("$service")
         docker stop -t 60 "$service" >/dev/null
     fi
@@ -65,7 +78,7 @@ MINIO_ARCHIVE_FILE="minio_objects_${TIMESTAMP}.tar.gz"
 echo "[1/4] Dumping PostgreSQL + pgvector database '${POSTGRES_DB}' from '${POSTGRES_CONTAINER}'..."
 docker exec "${POSTGRES_CONTAINER}" \
     pg_dump -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" \
-    --clean --if-exists --no-owner --no-privileges \
+    --no-owner --no-privileges \
     | gzip -9 > "${RUN_DIR}/${DB_DUMP_FILE}"
 
 # Verify gzip stream integrity immediately
@@ -79,7 +92,7 @@ MSYS_NO_PATHCONV=1 docker run --rm --volumes-from "${MINIO_CONTAINER}" alpine:3.
 gzip -t "${RUN_DIR}/${MINIO_ARCHIVE_FILE}"
 
 echo "[3/4] Recording row-count manifest and SHA-256 checksums..."
-COUNTS_CSV="$(docker exec "${POSTGRES_CONTAINER}" psql -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -Atc "
+COUNTS_CSV="$(docker exec "${POSTGRES_CONTAINER}" psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -Atc "
 SELECT
   (SELECT COUNT(*) FROM users) || ',' ||
   (SELECT COUNT(*) FROM workspaces) || ',' ||
@@ -89,6 +102,7 @@ SELECT
   (SELECT COUNT(*) FROM content_citations);
 ")"
 
+[[ "$COUNTS_CSV" =~ ^[0-9]+(,[0-9]+){5}$ ]] || { echo "Invalid backup row counts" >&2; exit 1; }
 IFS=',' read -r C_USERS C_WS C_DOCS C_CHUNKS C_GEN C_CIT <<< "${COUNTS_CSV}"
 
 (
