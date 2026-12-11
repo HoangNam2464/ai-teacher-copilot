@@ -1902,7 +1902,7 @@ Cấu hình môi trường test tích hợp sử dụng Testcontainers (Postgres
 - **Sprint:** Sprint 5 - Testing & Optimization
 - **Priority:** High
 - **Assignee Type:** QA Engineer
-- **Status:** TO DO
+- **Status:** DONE
 - **Dependencies:** is blocked by ATC-307, ATC-404
 
 **Description:**
@@ -1921,7 +1921,7 @@ Toàn bộ luồng nghiệp vụ cốt lõi chạy thông suốt không có lỗ
 - **Sprint:** Sprint 5 - Testing & Optimization
 - **Priority:** High
 - **Assignee Type:** QA Engineer
-- **Status:** TO DO
+- **Status:** DONE
 - **Dependencies:** is blocked by ATC-307, ATC-404
 
 **Description:**
@@ -1959,7 +1959,7 @@ Ghi log độ tương đồng Cosine, thời gian truy xuất và số lượng 
 - **Sprint:** Sprint 5 - Testing & Optimization
 - **Priority:** High
 - **Assignee Type:** QA Engineer
-- **Status:** TO DO
+- **Status:** DONE
 - **Dependencies:** is blocked by ATC-303, ATC-401
 
 **Description:**
@@ -1978,7 +1978,7 @@ Bộ benchmark bao phủ đủ các khối lớp và định dạng tài liệu 
 - **Sprint:** Sprint 5 - Testing & Optimization
 - **Priority:** High
 - **Assignee Type:** QA Engineer
-- **Status:** TO DO
+- **Status:** DONE
 - **Dependencies:** is blocked by ATC-303, ATC-401
 
 **Description:**
@@ -2035,7 +2035,7 @@ Tối ưu hóa tài nguyên phần cứng, tránh nghẽn I/O khi tính toán ve
 - **Sprint:** Sprint 5 - Testing & Optimization
 - **Priority:** Medium
 - **Assignee Type:** QA Engineer
-- **Status:** TO DO
+- **Status:** DONE
 - **Dependencies:** is blocked by ATC-302, ATC-502
 
 **Description:**
@@ -2103,7 +2103,7 @@ Bổ sung xử lý ngoại lệ khi file PDF là file scan không có text layer
 - **Sprint:** Sprint 5 - Testing & Optimization
 - **Priority:** High
 - **Assignee Type:** QA Engineer
-- **Status:** TO DO
+- **Status:** DONE
 - **Dependencies:** is blocked by ATC-206
 
 **Description:**
@@ -2141,7 +2141,7 @@ Không có lỗ hổng IDOR; ngăn chặn hoàn toàn việc bypass ranh giới 
 - **Sprint:** Sprint 5 - Testing & Optimization
 - **Priority:** High
 - **Assignee Type:** QA Engineer
-- **Status:** TO DO
+- **Status:** DONE
 - **Dependencies:** is blocked by ATC-204, ATC-303
 
 **Description:**
