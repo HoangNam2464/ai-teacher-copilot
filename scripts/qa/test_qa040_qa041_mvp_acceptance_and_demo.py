@@ -415,6 +415,9 @@ def run_qa040_qa041() -> dict:
 
 
 if __name__ == "__main__":
+    # Preserve Vietnamese AI output when stdout is redirected on Windows.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, help="Optional JSON output path")
     args = parser.parse_args()
