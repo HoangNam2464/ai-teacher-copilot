@@ -92,7 +92,7 @@ esac
 nginx -t
 exec nginx -g "daemon off;"
 EOF
-RUN chmod +x /usr/local/bin/atc-nginx-entrypoint.sh && chown nginx:nginx /etc/nginx/conf.d/default.conf
+RUN sed -i 's/\r$//' /usr/local/bin/atc-nginx-entrypoint.sh /etc/nginx/conf.d/default.conf && chmod +x /usr/local/bin/atc-nginx-entrypoint.sh && chown nginx:nginx /etc/nginx/conf.d/default.conf
 
 USER nginx
 
