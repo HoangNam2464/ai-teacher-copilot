@@ -7,6 +7,8 @@ from typing import Any, Iterator, List, Optional
 import uuid
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.config import settings
+
 
 class RetrievalRequest(BaseModel):
     """
@@ -46,11 +48,11 @@ class RetrievalRequest(BaseModel):
         le=10,
         description="Number of top chunks to retrieve (default: 5, max: 10 per Rule 3.3)",
     )
-    similarity_threshold: float = Field(
-        default=0.3,
+    similarity_threshold: Optional[float] = Field(
+        default=None,
         ge=0.0,
         le=1.0,
-        description="Minimum cosine similarity threshold to consider evidence relevant",
+        description="Minimum cosine similarity threshold (defaults to calibrated provider threshold when omitted)",
     )
     ef_search: int = Field(
         default=100,
