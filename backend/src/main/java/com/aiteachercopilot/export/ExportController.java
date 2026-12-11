@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
@@ -22,6 +23,7 @@ import java.util.UUID;
  * REST controller for exporting generated teaching content (Lesson Plans) to DOCX.
  * Follows official contract from feature-export.md.
  */
+@Tag(name = "8. Document Export (DOCX & PDF)", description = "Export lesson plans, student quiz sheets, teacher answer keys, and rubrics to Word (DOCX) and PDF with citation footers")
 @Slf4j
 @RestController
 @RequestMapping("/workspaces/{workspaceId}/export")

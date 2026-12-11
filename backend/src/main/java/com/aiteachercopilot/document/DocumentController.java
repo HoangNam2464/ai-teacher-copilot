@@ -10,9 +10,11 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
 
+@Tag(name = "4. Documents & Knowledge Base", description = "PDF/DOCX/TXT curriculum upload, MinIO persistence, and async RAG vector ingestion")
 @RestController
 @RequestMapping("/workspaces/{workspaceId}/documents")
 @RequiredArgsConstructor

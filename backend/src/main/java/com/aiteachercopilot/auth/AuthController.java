@@ -5,8 +5,10 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;
 
+@Tag(name = "1. Authentication", description = "Teacher registration, email verification, password recovery, and JWT/OAuth login")
 @RestController
 @RequestMapping("/auth")
 @RequiredArgsConstructor

@@ -1,0 +1,19 @@
+# ==============================================================================
+# AI Teacher Copilot — Daily Automated Backup Cron Schedule [OPS-010]
+# ==============================================================================
+# Install on Linux Production Host:
+#   sudo cp infrastructure/cron/atc-backup.cron /etc/cron.d/atc-backup
+#   sudo chmod 0644 /etc/cron.d/atc-backup
+# ==============================================================================
+
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+BACKUP_DIR=/var/backups/ai-teacher-copilot
+RETENTION_DAYS=14
+POSTGRES_CONTAINER=atc-prod-postgres
+MINIO_CONTAINER=atc-prod-minio
+POSTGRES_DB=aiteachercopilot
+POSTGRES_USER=aiteacher
+
+# Execute full PostgreSQL (pgvector) + MinIO backup daily at 02:00 UTC (09:00 ICT)
+0 2 * * * root cd /opt/ai-teacher-copilot && /opt/ai-teacher-copilot/scripts/backup/backup_db.sh /var/backups/ai-teacher-copilot >> /var/log/atc-backup.log 2>&1

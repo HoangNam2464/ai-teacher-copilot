@@ -5,8 +5,10 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;
 
+@Tag(name = "2. User Profile", description = "Authenticated teacher profile, password, notification preferences, and subscription plan management")
 @RestController
 @RequestMapping("/users")
 @RequiredArgsConstructor
