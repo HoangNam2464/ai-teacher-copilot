@@ -52,7 +52,8 @@ docker compose --env-file .env \
 - **Giao diện Web (HTTPS)**: `https://localhost` *(HTTP `http://localhost` tự động chuyển hướng 301 sang HTTPS)*
 - **Health Check**: `https://localhost/healthz` và `https://localhost/api/actuator/health`
 - **Swagger UI / OpenAPI**: `https://localhost/api/swagger-ui/index.html` và `https://localhost/api/v3/api-docs`
-- *(Chứng chỉ TLS)*: Nếu chưa gắn chứng chỉ thực vào volume `/etc/nginx/ssl`, entrypoint tự động sinh chứng chỉ X.509 RSA-2048 để khởi chạy tức thì; trên máy chủ có tên miền thật, chỉ cần chép `server.crt` và `server.key` (Let's Encrypt / Cloudflare Origin CA) vào volume `prod_nginx_ssl`.
+- **TLS local demo** (`ATC_TLS_MODE=local-demo`, mặc định): chỉ sử dụng cho kiểm thử cục bộ; nếu chưa có cả hai file chứng chỉ/khóa, entrypoint sinh chứng chỉ self-signed có SAN localhost. Không phải chứng chỉ tin cậy công khai.
+- **TLS public**: đặt `ATC_TLS_MODE=public`, `ATC_TLS_HOSTNAME=<tên miền thật>`, `FRONTEND_URL=https://<tên miền thật>` và `CORS_ALLOWED_ORIGINS=https://<tên miền thật>`. Cung cấp full chain của CA được hệ điều hành tin cậy (ví dụ Let's Encrypt) tại `/etc/nginx/ssl/server.crt` và private key tại `/etc/nginx/ssl/server.key` (volume `prod_nginx_ssl`, đọc được bởi UID 101, không public key riêng). Container từ chối khởi chạy nếu thiếu file, chuỗi CA/hostname không hợp lệ hoặc `nginx -t` thất bại. Kiểm thử bằng `curl https://<tên miền thật>/healthz` **không dùng `-k`**. Cloudflare Origin CA không phải chứng chỉ trình duyệt tin cậy trực tiếp. Cấu hình DNS, cấp và gia hạn chứng chỉ là trách nhiệm vận hành trên VPS.
 
 ### Bước 2B: Khởi chạy All-in-One Local Demo / Kiểm thử Trực tiếp Các Service (`docker-compose.full.yml`)
 Dùng khi cần truy cập trực tiếp từng cổng host để debug cục bộ:
@@ -92,6 +93,7 @@ docker compose -f docker-compose.full.yml up -d --build
 | `CORS_ALLOWED_ORIGINS` | Backend | `https://localhost,http://localhost` | ❌ | Danh sách origin được phép gọi API (phân tách bằng dấu phẩy). |
 | `MAIL_HOST` / `MAIL_PORT` | Backend | `smtp.gmail.com` / `587` | ❌ | Máy chủ SMTP gửi mã xác thực đăng ký và đặt lại mật khẩu. |
 | `MAIL_USERNAME` / `MAIL_PASSWORD` | Backend | *(App Password)* | ❌ | Tài khoản & mật khẩu ứng dụng SMTP. |
+| `ATC_TLS_MODE` / `ATC_TLS_HOSTNAME` | Nginx | `local-demo` / tên miền thật | Public: ✅ | `public` bắt buộc kiểm tra chứng chỉ CA và hostname. |
 | `NGINX_HTTP_PORT` / `NGINX_HTTPS_PORT` | Nginx (Prod) | `80` / `443` | ❌ | Cổng public mở trên máy chủ host cho Nginx Reverse Proxy. |
 
 ---
