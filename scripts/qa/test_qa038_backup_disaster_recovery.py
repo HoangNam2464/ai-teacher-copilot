@@ -145,6 +145,7 @@ def run_qa038() -> dict:
 
         # 2. Execute backup_db.sh
         env = os.environ.copy()
+        env["ALLOW_MAINTENANCE_DOWNTIME"] = "true"
         env["POSTGRES_CONTAINER"] = "atc-prod-postgres"
         env["MINIO_CONTAINER"] = "atc-prod-minio"
         env["POSTGRES_DB"] = "aiteachercopilot"
