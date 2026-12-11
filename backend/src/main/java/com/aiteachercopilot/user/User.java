@@ -37,6 +37,12 @@ public class User {
     @Builder.Default
     private Boolean isActive = true;
 
+    @Column(name = "reset_token_hash", length = 64)
+    private String resetTokenHash;
+
+    @Column(name = "verification_token_hash", length = 64)
+    private String verificationTokenHash;
+
     @Column(name = "avatar_url")
     private String avatarUrl;
 

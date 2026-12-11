@@ -107,12 +107,14 @@ export const useWorkspaceStore = create((set, get) => ({
   createWorkspace: async (data) => {
     set({ isLoading: true });
     try {
-      const created = await workspaceService.createWorkspace(data);
+      const response = await workspaceService.createWorkspace(data);
+      const created = response?.data ?? response;
+      if (!created?.id) throw new Error("Invalid workspace response");
       const currentList = get().workspaces;
       const updatedList = [created, ...currentList];
       
       // If this is the only workspace, auto-activate it
-      const active = get().activeWorkspace || created;
+      const active = created;
       if (active) {
         localStorage.setItem('active_workspace_id', active.id);
       }
@@ -132,7 +134,9 @@ export const useWorkspaceStore = create((set, get) => ({
   updateWorkspace: async (id, data) => {
     set({ isLoading: true });
     try {
-      const updated = await workspaceService.updateWorkspace(id, data);
+      const response = await workspaceService.updateWorkspace(id, data);
+      const updated = response?.data ?? response;
+      if (!updated?.id) throw new Error("Invalid workspace response");
       set((state) => ({
         workspaces: state.workspaces.map((w) => (w.id === id ? { ...w, ...updated } : w)),
         activeWorkspace: state.activeWorkspace?.id === id ? { ...state.activeWorkspace, ...updated } : state.activeWorkspace,

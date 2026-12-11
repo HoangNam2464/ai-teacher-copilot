@@ -69,7 +69,9 @@
     "grade": "Khối lớp",
     "subject": "Môn học",
     "monthly": "Hàng tháng",
-    "yearly": "Hàng năm"
+    "yearly": "Hàng năm",
+    "switchToLight": "Chuyển sang giao diện Sáng",
+    "switchToDark": "Chuyển sang giao diện Tối"
   },
   "nav": {
     "dashboard": "Bảng điều khiển",
@@ -569,10 +571,12 @@
       "failed": "Kích hoạt thất bại",
       "failedDesc": "Liên kết không hợp lệ hoặc đã hết hạn",
       "loginNow": "Đăng nhập ngay",
-      "resendSuccess": "Đã gửi lại email kích hoạt! Vui lòng kiểm tra hộp thư của bạn.",
+      "resendSuccess": "Nếu tài khoản chưa xác thực tồn tại, hệ thống đã yêu cầu gửi lại email. Hãy kiểm tra cả thư rác.",
       "resendFailed": "Không thể gửi lại email kích hoạt. Vui lòng thử lại sau.",
       "resending": "Đang gửi lại...",
-      "resendButton": "Gửi lại email kích hoạt"
+      "resendButton": "Gửi lại email kích hoạt",
+      "email": "Địa chỉ email",
+      "resendLink": "Yêu cầu gửi lại liên kết kích hoạt"
     },
     "forgotPasswordPage": {
       "title": "Quên mật khẩu?",
@@ -599,6 +603,15 @@
       "minLength": "Mật khẩu phải có ít nhất 8 ký tự.",
       "invalidToken": "Mã xác thực không hợp lệ.",
       "failed": "Không thể đặt lại mật khẩu. Liên kết có thể đã hết hạn."
+    },
+    "errors": {
+      "mailDelivery": "Hiện chưa thể gửi email. Vui lòng thử lại hoặc liên hệ quản trị viên.",
+      "duplicateEmail": "Email đã được đăng ký. Nếu chưa kích hoạt, hãy yêu cầu gửi lại email xác thực.",
+      "pendingVerification": "Tài khoản chưa được kích hoạt. Vui lòng kiểm tra email hoặc yêu cầu gửi lại liên kết.",
+      "invalidCredentials": "Email hoặc mật khẩu không chính xác.",
+      "validation": "Thông tin nhập chưa hợp lệ. Vui lòng kiểm tra lại.",
+      "rateLimited": "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.",
+      "network": "Không thể kết nối máy chủ. Vui lòng kiểm tra mạng."
     }
   },
   "dashboard": {
@@ -4357,7 +4370,8 @@
     },
     "recent": "Không gian làm việc của bạn",
     "deleteConfirmTitle": "Xác nhận xóa không gian làm việc",
-    "editTitle": "Chỉnh sửa không gian làm việc"
+    "editTitle": "Chỉnh sửa không gian làm việc",
+    "all": "Tất cả"
   },
   "documents": {
     "title": "Tài Liệu & Kho Tri Thức",
@@ -4394,7 +4408,9 @@
       "uploadedAt": "Thời gian tải",
       "actions": "Thao tác"
     },
-    "deleteConfirmTitle": "Xác nhận xóa tài liệu"
+    "deleteConfirmTitle": "Xác nhận xóa tài liệu",
+    "statusPending": "Đang chờ xử lý",
+    "deleteDescription": "Bạn có chắc muốn xóa tài liệu \"{{name}}\"? Các đoạn dữ liệu vector tương ứng cũng sẽ bị xóa."
   },
   "lessonPlanner": {
     "title": "Soạn Kế Hoạch Bài Dạy",

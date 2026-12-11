@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -34,26 +34,41 @@ export function DocumentManagementPage() {
   const [docToDelete, setDocToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const loadDocuments = async () => {
-    if (!activeWorkspace?.id) return;
+  const workspaceId = activeWorkspace?.id;
+  const requestSeq = useRef(0);
+  const inFlightRef = useRef(false);
+  const currentWorkspace = useRef(workspaceId);
+  currentWorkspace.current = workspaceId;
+  const loadDocuments = useCallback(async (silent = false) => {
+    if (!workspaceId || currentWorkspace.current !== workspaceId) return;
+    if (silent && inFlightRef.current) return;
+    inFlightRef.current = true;
+    const seq = ++requestSeq.current;
     try {
-      setLoading(true);
-      const data = await documentApi.getDocuments(activeWorkspace.id);
-      setDocuments(Array.isArray(data) ? data : data?.data || []);
+      if (!silent) setLoading(true);
+      const data = await documentApi.getDocuments(workspaceId);
+      if (seq === requestSeq.current && currentWorkspace.current === workspaceId) setDocuments(Array.isArray(data) ? data : data?.data || []);
     } catch (err) {
       console.error('Failed to load documents:', err);
     } finally {
-      setLoading(false);
+      if (seq === requestSeq.current) inFlightRef.current = false;
+      if (seq === requestSeq.current && currentWorkspace.current === workspaceId) setLoading(false);
     }
-  };
+  }, [workspaceId]);
 
   useEffect(() => {
-    if (activeWorkspace?.id) {
-      loadDocuments();
-    } else {
-      setDocuments([]);
-    }
-  }, [activeWorkspace?.id]);
+    setDocuments([]);
+    setLoading(false);
+    if (workspaceId) loadDocuments();
+    return () => { requestSeq.current += 1; };
+  }, [workspaceId, loadDocuments]);
+
+  const processing = documents.some(doc => ['PENDING', 'PROCESSING', 'UPLOADED'].includes(doc.status || doc.processingStatus));
+  useEffect(() => {
+    if (!workspaceId || !processing) return;
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') loadDocuments(true); }, 3000);
+    return () => clearInterval(timer);
+  }, [workspaceId, processing, loadDocuments]);
 
   const handleUploadSuccess = async (file, onProgress) => {
     if (!activeWorkspace?.id) return;
@@ -70,7 +85,7 @@ export function DocumentManagementPage() {
       toast.success(t('documents.uploadSuccess', 'Tải lên tài liệu thành công! AI đang xử lý vector.'));
       await loadDocuments();
     } catch (err) {
-      toast.error(err?.response?.data?.message || t('documents.uploadFailed', 'Tải lên thất bại'));
+      toast.error(t('documents.uploadFailed'));
       throw err;
     }
   };
@@ -122,7 +137,7 @@ export function DocumentManagementPage() {
       default:
         return (
           <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-            {status || 'PENDING'}
+            {t('documents.statusPending')}
           </span>
         );
     }
@@ -161,7 +176,7 @@ export function DocumentManagementPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
+    <div className="w-full min-w-0 max-w-none space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -195,7 +210,7 @@ export function DocumentManagementPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={loadDocuments}
+            onClick={() => loadDocuments()}
             disabled={loading}
             className="gap-2 text-xs"
           >
@@ -283,7 +298,7 @@ export function DocumentManagementPage() {
         title={t('documents.deleteConfirmTitle', 'Xóa tài liệu khỏi kho tri thức?')}
         description={
           docToDelete
-            ? `Bạn có chắc chắn muốn xóa tài liệu "${docToDelete.fileName}"? Mọi vector chunks đã tạo sẽ bị gỡ bỏ.`
+            ? t('documents.deleteDescription', { name: docToDelete.fileName })
             : t('documents.deleteConfirm')
         }
         isLoading={isDeleting}

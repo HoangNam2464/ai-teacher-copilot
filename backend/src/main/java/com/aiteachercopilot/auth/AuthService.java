@@ -42,6 +42,19 @@ public class AuthService {
         this.emailService = emailService;
     }
 
+    private String tokenHash(String token) {
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(token.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
+    }
+
+    private String link(String route, String token) {
+        String base = (frontendUrl != null && !frontendUrl.isBlank()) ? frontendUrl : "http://localhost:3000";
+        return org.springframework.web.util.UriComponentsBuilder.fromUriString(base)
+                .path(route).queryParam("token", token).build().encode().toUriString();
+    }
+
     @Transactional
     public AuthDto.AuthResponse register(AuthDto.RegisterRequest request) {
         String email = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : null;
@@ -61,8 +74,8 @@ public class AuthService {
         log.info("New user registered (pending email verification): {}", user.getEmail());
 
         String verifyToken = tokenProvider.generatePurposeToken(user.getEmail(), "VERIFY_EMAIL", 86400000L);
-        String verificationUrl = String.format("%s/verify-email?token=%s&email=%s",
-                frontendUrl, verifyToken, user.getEmail());
+        user.setVerificationTokenHash(tokenHash(verifyToken));
+        String verificationUrl = link("/verify-email", verifyToken);
 
         emailService.sendVerificationEmail(user.getEmail(), user.getFullName(), verificationUrl);
 
@@ -82,12 +95,11 @@ public class AuthService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new BadCredentialsException("Invalid credentials"));
 
-        if (!user.getIsActive()) {
-            throw new BadCredentialsException("Tài khoản chưa được kích hoạt. Vui lòng kiểm tra email để kích hoạt trước khi đăng nhập.");
-        }
-
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
             throw new BadCredentialsException("Invalid credentials");
+        }
+        if (!user.getIsActive()) {
+            throw new BadCredentialsException("Tài khoản chưa được kích hoạt. Vui lòng kiểm tra email để kích hoạt trước khi đăng nhập.");
         }
 
         String token = tokenProvider.generateToken(user.getId(), user.getEmail());
@@ -151,8 +163,8 @@ public class AuthService {
             fullName = "Giáo viên Google";
         }
 
-        if (email == null || email.isBlank()) {
-            throw new IllegalArgumentException("Không thể lấy email từ Google ID Token.");
+        if (email == null || email.isBlank() || !Boolean.TRUE.equals(payload.getEmailVerified())) {
+            throw new IllegalArgumentException("Google email is not verified");
         }
 
         log.info("Google ID Token verified successfully for: {}", email);
@@ -165,41 +177,12 @@ public class AuthService {
 
     @Transactional
     public AuthDto.AuthResponse facebookLogin(AuthDto.FacebookLoginRequest request) {
-        if (request.getAccessToken() == null || request.getAccessToken().isBlank()) {
-            throw new IllegalArgumentException("Facebook Access Token không được để trống.");
-        }
-        String email = "teacher.facebook@school.edu.vn";
-        String fullName = "Giáo viên Facebook";
-        return getOrCreateSocialUser(email, fullName);
+        throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "SOCIAL_PROVIDER_UNAVAILABLE");
     }
 
     @Transactional
     public AuthDto.AuthResponse appleLogin(AuthDto.AppleLoginRequest request) {
-        if (request.getIdToken() == null || request.getIdToken().isBlank()) {
-            throw new IllegalArgumentException("Apple ID Token không được để trống.");
-        }
-
-        String email = null;
-        String fullName = (request.getFullName() != null && !request.getFullName().isBlank())
-                ? request.getFullName()
-                : "Giáo viên Apple";
-
-        try {
-            String[] parts = request.getIdToken().split("\\.");
-            if (parts.length >= 2) {
-                String payloadJson = new String(java.util.Base64.getUrlDecoder().decode(parts[1]), java.nio.charset.StandardCharsets.UTF_8);
-                com.fasterxml.jackson.databind.JsonNode node = new com.fasterxml.jackson.databind.ObjectMapper().readTree(payloadJson);
-                if (node.has("email")) email = node.get("email").asText();
-            }
-        } catch (Exception e) {
-            log.warn("Failed to parse Apple ID Token: {}", e.getMessage());
-        }
-
-        if (email == null || email.isBlank()) {
-            throw new IllegalArgumentException("Không thể xác thực thông tin tài khoản từ Apple.");
-        }
-
-        return getOrCreateSocialUser(email, fullName);
+        throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "SOCIAL_PROVIDER_UNAVAILABLE");
     }
 
     private AuthDto.AuthResponse getOrCreateSocialUser(String email, String fullName) {
@@ -224,15 +207,15 @@ public class AuthService {
         return new AuthDto.AuthResponse(token, user.getEmail(), user.getFullName(), user.getRole());
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AuthDto.MessageResponse forgotPassword(AuthDto.ForgotPasswordRequest request) {
         String email = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : null;
-        var userOpt = userRepository.findByEmail(email);
+        var userOpt = userRepository.findByEmailForUpdate(email);
         if (userOpt.isPresent()) {
             User user = userOpt.get();
             String token = tokenProvider.generatePurposeToken(user.getEmail(), "RESET_PASSWORD", 3600000L);
-            String resetUrl = String.format("%s/reset-password?token=%s&email=%s",
-                    frontendUrl, token, user.getEmail());
+            user.setResetTokenHash(tokenHash(token));
+            String resetUrl = link("/reset-password", token);
             emailService.sendPasswordResetEmail(user.getEmail(), user.getFullName(), resetUrl);
             log.info("Sent password reset email to: {}", user.getEmail());
         }
@@ -247,9 +230,13 @@ public class AuthService {
             throw new IllegalArgumentException("Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.");
         }
 
-        User user = userRepository.findByEmail(email)
+        User user = userRepository.findByEmailForUpdate(email)
                 .orElseThrow(() -> new IllegalArgumentException("Người dùng không tồn tại."));
 
+        if (!tokenHash(request.getToken()).equals(user.getResetTokenHash())) {
+            throw new IllegalArgumentException("Invalid or consumed reset token");
+        }
+        user.setResetTokenHash(null);
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword())); 
         userRepository.save(user);
         log.info("Password successfully reset for user: {}", email);
@@ -264,9 +251,13 @@ public class AuthService {
             throw new IllegalArgumentException("Liên kết kích hoạt tài khoản không hợp lệ hoặc đã hết hạn.");
         }
 
-        User user = userRepository.findByEmail(email)
+        User user = userRepository.findByEmailForUpdate(email)
                 .orElseThrow(() -> new IllegalArgumentException("Người dùng không tồn tại."));
 
+        if (user.getIsActive() || !tokenHash(request.getToken()).equals(user.getVerificationTokenHash())) {
+            throw new IllegalArgumentException("Invalid or consumed verification token");
+        }
+        user.setVerificationTokenHash(null);
         user.setIsActive(true);
         userRepository.save(user);
         log.info("Email verified and account activated for: {}", email);
@@ -274,20 +265,20 @@ public class AuthService {
         return new AuthDto.MessageResponse("Tài khoản của bạn đã được kích hoạt thành công. Vui lòng đăng nhập.");
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AuthDto.MessageResponse resendVerification(AuthDto.ResendVerificationRequest request) {
         String email = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : null;
-        var userOpt = userRepository.findByEmail(email);
+        var userOpt = userRepository.findByEmailForUpdate(email);
         if (userOpt.isPresent()) {
             User user = userOpt.get();
             if (!user.getIsActive()) {
                 String token = tokenProvider.generatePurposeToken(user.getEmail(), "VERIFY_EMAIL", 86400000L);
-                String verificationUrl = String.format("%s/verify-email?token=%s&email=%s",
-                        frontendUrl, token, user.getEmail());
+                user.setVerificationTokenHash(tokenHash(token));
+                String verificationUrl = link("/verify-email", token);
                 emailService.sendVerificationEmail(user.getEmail(), user.getFullName(), verificationUrl);
                 log.info("Resent verification email to: {}", user.getEmail());
             }
         }
-        return new AuthDto.MessageResponse("Email kích hoạt đã được gửi lại vào hòm thư của bạn.");
+        return new AuthDto.MessageResponse("If an unverified account exists, a verification email has been requested.");
     }
 }

@@ -1,3 +1,4 @@
+import { authErrorKey } from '@/utils/authErrors';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +21,7 @@ const APPLE_REDIRECT_URI = import.meta.env.VITE_APPLE_REDIRECT_URI || window.loc
 
 export function LoginForm() {
   const { t } = useTranslation();
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => window.history.state?.usr?.email || '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -142,12 +143,7 @@ export function LoginForm() {
       const hasCompletedOnboarding = localStorage.getItem('onboarding_completed') === 'true';
       navigate(hasCompletedOnboarding ? PATHS.DASHBOARD : PATHS.ONBOARDING);
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        err.message ||
-        t('auth.login.googleFailed')
-      );
+      setError(authErrorKey(err, 'auth.login.googleFailed'));
     } finally {
       setSocialLoading('');
     }
@@ -155,7 +151,7 @@ export function LoginForm() {
 
   const handleGoogleSignIn = () => {
     if (!GOOGLE_CLIENT_ID || !googleReady || !window.google?.accounts?.id) {
-      setError(t('auth.login.googleNotAvailable'));
+      setError('auth.login.googleNotAvailable');
       return;
     }
     try {
@@ -194,7 +190,7 @@ export function LoginForm() {
       navigate(hasCompletedOnboarding ? PATHS.DASHBOARD : PATHS.ONBOARDING);
     } catch (err) {
       if (err?.error !== 'popup_closed_by_user') {
-        setError(err?.message || t('auth.login.appleFailed'));
+        setError(authErrorKey(err, 'auth.login.appleFailed'));
       }
     } finally {
       setSocialLoading('');
@@ -237,13 +233,11 @@ export function LoginForm() {
       const hasCompletedOnboarding = localStorage.getItem('onboarding_completed') === 'true';
       navigate(hasCompletedOnboarding ? PATHS.DASHBOARD : PATHS.ONBOARDING);
     } catch (err) {
-      console.error('Login error:', err);
-      setError(
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        err.message ||
-        t('auth.login.signInFailed')
-      );
+      if (authErrorKey(err, '') === 'auth.errors.pendingVerification') {
+        navigate(PATHS.VERIFY_EMAIL, { state: { email: email.trim(), pending: true } });
+        return;
+      }
+      setError(authErrorKey(err, 'auth.login.signInFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -323,7 +317,7 @@ export function LoginForm() {
         <Alert variant="destructive" className="border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/30">
           <AlertCircle className="h-4 w-4 text-red-500 flex-shrink-0" />
           <AlertDescription className="text-red-700 dark:text-red-400">
-            {error}
+            {t(error)}
           </AlertDescription>
         </Alert>
       )}
