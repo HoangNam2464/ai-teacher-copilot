@@ -24,7 +24,7 @@ Hệ thống lưu trữ hai nhóm dữ liệu trạng thái (stateful data) cầ
    ```bash
    chmod +x scripts/backup/backup_db.sh scripts/backup/restore_db.sh
    ```
-2. Cài đặt lịch Cron tự động hàng ngày lúc `02:00 UTC` (theo múi giờ máy chủ; đặt host UTC). Backup tạm dừng Nginx, backend, AI service và MinIO để tránh ghi đồng thời, rồi khởi động lại những container vốn đang chạy. Đây là cửa sổ bảo trì có gián đoạn; không cho phép writer bên ngoài ghi vào PostgreSQL/MinIO trong thời gian này. Kiểm tra log, trạng thái healthy và backup hoàn chỉnh sau mỗi lần chạy; thư mục `.partial-*` không dùng để restore. Sao chép backup đã xác minh sang kho riêng được mã hóa, kiểm soát truy cập.
+2. Cài đặt lịch Cron tự động hàng ngày lúc `02:00 UTC` (theo múi giờ máy chủ; đặt host UTC). Backup tạm dừng Nginx, backend, AI service và MinIO để tránh ghi đồng thời, rồi khởi động lại những container vốn đang chạy. Chỉ bật lịch Cron sau khi phê duyệt cửa sổ bảo trì. Đây là cửa sổ bảo trì có gián đoạn; không cho phép writer bên ngoài ghi vào PostgreSQL/MinIO trong thời gian này. Kiểm tra log, trạng thái healthy và backup hoàn chỉnh sau mỗi lần chạy; thư mục `.partial-*` không dùng để restore. Sao chép backup đã xác minh sang kho riêng được mã hóa, kiểm soát truy cập.
    ```bash
    sudo mkdir -p /var/backups/ai-teacher-copilot
    sudo cp infrastructure/cron/atc-backup.cron /etc/cron.d/atc-backup
@@ -32,7 +32,7 @@ Hệ thống lưu trữ hai nhóm dữ liệu trạng thái (stateful data) cầ
    ```
 3. Kiểm tra chạy thử thủ công ngay sau khi cài đặt:
    ```bash
-   ./scripts/backup/backup_db.sh /var/backups/ai-teacher-copilot
+   ALLOW_MAINTENANCE_DOWNTIME=true ./scripts/backup/backup_db.sh /var/backups/ai-teacher-copilot
    ls -lh /var/backups/ai-teacher-copilot/
    ```
 
