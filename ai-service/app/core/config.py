@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str = ""
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.5-flash"
+    GEMINI_FALLBACK_MODELS: str = "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
+    GEMINI_MAX_RETRIES: int = 2
+    GEMINI_RETRY_BASE_DELAY_SECONDS: float = 1.5
     GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-001"
     OPENAI_MODEL: str = "gpt-4o-mini"
     EMBEDDING_DIMENSION: int = 768

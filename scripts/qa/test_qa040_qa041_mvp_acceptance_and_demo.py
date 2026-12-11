@@ -63,16 +63,19 @@ def run_qa040_qa041() -> dict:
     features = []
     demo_steps = []
 
-    def record_feature(fid: str, name: str, passed: bool, elapsed_ms: float, evidence: str):
+    def record_feature(fid: str, name: str, passed: bool, elapsed_ms: float, evidence: str, status: str | None = None):
+        resolved_status = status or ("PASS" if passed else "FAIL")
+        is_passed = resolved_status == "PASS"
         features.append({
             "feature_id": fid,
             "feature_name": name,
-            "passed": passed,
+            "status": resolved_status,
+            "passed": is_passed,
             "elapsed_ms": round(elapsed_ms, 1),
             "evidence": evidence,
         })
-        demo_steps.append(f"{fid} ({name}): {'PASS' if passed else 'FAIL'} in {round(elapsed_ms, 1)}ms — {evidence}")
-        print(f"[{'PASS' if passed else 'FAIL'}] {fid} {name} ({round(elapsed_ms, 1)}ms): {evidence}")
+        demo_steps.append(f"{fid} ({name}): {resolved_status} in {round(elapsed_ms, 1)}ms — {evidence}")
+        print(f"[{resolved_status}] {fid} {name} ({round(elapsed_ms, 1)}ms): {evidence}")
 
     # ==========================================================================
     # MVP-01: Authentication & User Management
@@ -326,83 +329,114 @@ def run_qa040_qa041() -> dict:
     # MVP-09: Citation Traceability (End-to-End Chunk & Document Provenance)
     # ==========================================================================
     t0 = time.perf_counter()
-    r_cit = requests.get(f"{API_BASE}/workspaces/{ws_id}/generate/{lp_id}/citations", headers=headers, verify=False, timeout=15)
-    cits = (r_cit.json().get("data") or []) if r_cit.status_code == 200 else []
-    first_doc_name = cits[0].get("documentName") or cits[0].get("fileName") if cits else None
-    record_feature(
-        "MVP-09",
-        "End-to-End Citation Traceability & Source Provenance",
-        r_cit.status_code == 200 and len(cits) >= 1,
-        (time.perf_counter() - t0) * 1000,
-        f"citations_count={len(cits)}, source_file={first_doc_name}",
-    )
+    if not lp_id:
+        record_feature(
+            "MVP-09",
+            "End-to-End Citation Traceability & Source Provenance",
+            False,
+            (time.perf_counter() - t0) * 1000,
+            "Blocked: prerequisite lesson_id from MVP-06 is missing",
+            status="BLOCKED",
+        )
+    else:
+        r_cit = requests.get(f"{API_BASE}/workspaces/{ws_id}/generate/{lp_id}/citations", headers=headers, verify=False, timeout=15)
+        cits = (r_cit.json().get("data") or []) if r_cit.status_code == 200 else []
+        first_doc_name = cits[0].get("documentName") or cits[0].get("fileName") if cits else None
+        record_feature(
+            "MVP-09",
+            "End-to-End Citation Traceability & Source Provenance",
+            r_cit.status_code == 200 and len(cits) >= 1,
+            (time.perf_counter() - t0) * 1000,
+            f"citations_count={len(cits)}, source_file={first_doc_name}",
+        )
 
     # ==========================================================================
     # MVP-10: Inline Review/Edit, Regenerate (Versioning) & History Tree
     # ==========================================================================
-    time.sleep(3)
     t0 = time.perf_counter()
-    edited_content = dict(lp_content)
-    edited_content["teacher_note"] = "Da duyet boi To Toan THCS Trung Vuong"
-    r_edit = requests.put(
-        f"{API_BASE}/workspaces/{ws_id}/generate/{lp_id}",
-        headers=headers,
-        json={
-            "title": (lp_data.get("title") or "Giao an Pytago") + " (Ban chinh thuc)",
-            "contentData": edited_content,
-            "content": edited_content,
-            "status": "APPROVED",
-        },
-        verify=False,
-        timeout=15,
-    )
-    r_regen = post_with_gemini_retry(
-        f"{API_BASE}/workspaces/{ws_id}/generate/{lp_id}/regenerate",
-        headers=headers,
-        payload={"instruction": "Bo sung them cau hoi khoi dong thuc te ve chiec thang 5m dua vao tuong."},
-    )
-    regen_data = (r_regen.json().get("data") or {}) if r_regen.status_code in (200, 201) else {}
-    v2_id = regen_data.get("id")
-    r_hist = requests.get(f"{API_BASE}/workspaces/{ws_id}/history", headers=headers, verify=False, timeout=10)
-    r_tree = requests.get(f"{API_BASE}/workspaces/{ws_id}/history/{lp_id}/tree", headers=headers, verify=False, timeout=10)
-    record_feature(
-        "MVP-10",
-        "Inline Edit, Approval Status, Regeneration Versioning & History Tree",
-        r_edit.status_code == 200 and r_regen.status_code in (200, 201) and bool(v2_id) and r_hist.status_code == 200 and r_tree.status_code == 200,
-        (time.perf_counter() - t0) * 1000,
-        f"edit={r_edit.status_code}, regen_v2_id={v2_id}, history={r_hist.status_code}, tree={r_tree.status_code}",
-    )
+    if not lp_id:
+        record_feature(
+            "MVP-10",
+            "Inline Edit, Approval Status, Regeneration Versioning & History Tree",
+            False,
+            (time.perf_counter() - t0) * 1000,
+            "Blocked: prerequisite lesson_id from MVP-06 is missing",
+            status="BLOCKED",
+        )
+    else:
+        time.sleep(3)
+        edited_content = dict(lp_content)
+        edited_content["teacher_note"] = "Da duyet boi To Toan THCS Trung Vuong"
+        r_edit = requests.put(
+            f"{API_BASE}/workspaces/{ws_id}/generate/{lp_id}",
+            headers=headers,
+            json={
+                "title": (lp_data.get("title") or "Giao an Pytago") + " (Ban chinh thuc)",
+                "contentData": edited_content,
+                "content": edited_content,
+                "status": "APPROVED",
+            },
+            verify=False,
+            timeout=15,
+        )
+        r_regen = post_with_gemini_retry(
+            f"{API_BASE}/workspaces/{ws_id}/generate/{lp_id}/regenerate",
+            headers=headers,
+            payload={"instruction": "Bo sung them cau hoi khoi dong thuc te ve chiec thang 5m dua vao tuong."},
+        )
+        regen_data = (r_regen.json().get("data") or {}) if r_regen.status_code in (200, 201) else {}
+        v2_id = regen_data.get("id")
+        r_hist = requests.get(f"{API_BASE}/workspaces/{ws_id}/history", headers=headers, verify=False, timeout=10)
+        r_tree = requests.get(f"{API_BASE}/workspaces/{ws_id}/history/{lp_id}/tree", headers=headers, verify=False, timeout=10)
+        record_feature(
+            "MVP-10",
+            "Inline Edit, Approval Status, Regeneration Versioning & History Tree",
+            r_edit.status_code == 200 and r_regen.status_code in (200, 201) and bool(v2_id) and r_hist.status_code == 200 and r_tree.status_code == 200,
+            (time.perf_counter() - t0) * 1000,
+            f"edit={r_edit.status_code}, regen_v2_id={v2_id}, history={r_hist.status_code}, tree={r_tree.status_code}",
+        )
 
     # ==========================================================================
     # MVP-11: Professional Word (DOCX) & PDF Export (Lesson Plan + Student/Teacher Quiz)
     # ==========================================================================
     t0 = time.perf_counter()
-    r_lp_docx = requests.get(f"{API_BASE}/workspaces/{ws_id}/export/{lp_id}?format=docx", headers=headers, verify=False, timeout=30)
-    r_lp_pdf = requests.get(f"{API_BASE}/workspaces/{ws_id}/export/{lp_id}?format=pdf", headers=headers, verify=False, timeout=30)
-    r_qz_stu = requests.get(f"{API_BASE}/workspaces/{ws_id}/export/{qz_id}?format=docx&includeAnswers=false", headers=headers, verify=False, timeout=30)
-    r_qz_tea = requests.get(f"{API_BASE}/workspaces/{ws_id}/export/{qz_id}?format=pdf&includeAnswers=true", headers=headers, verify=False, timeout=30)
+    if not lp_id or not qz_id:
+        missing = [name for name, val in (("lesson_id (MVP-06)", lp_id), ("quiz_id (MVP-07)", qz_id)) if not val]
+        record_feature(
+            "MVP-11",
+            "Word (DOCX) & PDF Export (Lesson Plan + Student/Teacher Quiz)",
+            False,
+            (time.perf_counter() - t0) * 1000,
+            f"Blocked: missing prerequisite {', '.join(missing)}",
+            status="BLOCKED",
+        )
+    else:
+        r_lp_docx = requests.get(f"{API_BASE}/workspaces/{ws_id}/export/{lp_id}?format=docx", headers=headers, verify=False, timeout=30)
+        r_lp_pdf = requests.get(f"{API_BASE}/workspaces/{ws_id}/export/{lp_id}?format=pdf", headers=headers, verify=False, timeout=30)
+        r_qz_stu = requests.get(f"{API_BASE}/workspaces/{ws_id}/export/{qz_id}?format=docx&includeAnswers=false", headers=headers, verify=False, timeout=30)
+        r_qz_tea = requests.get(f"{API_BASE}/workspaces/{ws_id}/export/{qz_id}?format=pdf&includeAnswers=true", headers=headers, verify=False, timeout=30)
 
-    docx_valid = False
-    if r_lp_docx.status_code == 200 and len(r_lp_docx.content) > 1000:
-        with zipfile.ZipFile(io.BytesIO(r_lp_docx.content)) as zf:
-            xml_bytes = zf.read("word/document.xml")
-            ElementTree.fromstring(xml_bytes)
-            docx_valid = b"SGK_Toan8_Dinh_Ly_Pytago.txt" in xml_bytes or len(xml_bytes) > 2000
+        docx_valid = False
+        if r_lp_docx.status_code == 200 and len(r_lp_docx.content) > 1000:
+            with zipfile.ZipFile(io.BytesIO(r_lp_docx.content)) as zf:
+                xml_bytes = zf.read("word/document.xml")
+                ElementTree.fromstring(xml_bytes)
+                docx_valid = b"SGK_Toan8_Dinh_Ly_Pytago.txt" in xml_bytes or len(xml_bytes) > 2000
 
-    pdf_valid = r_lp_pdf.status_code == 200 and r_lp_pdf.content.startswith(b"%PDF-")
-    quiz_exports_valid = (
-        r_qz_stu.status_code == 200
-        and len(r_qz_stu.content) > 1000
-        and r_qz_tea.status_code == 200
-        and r_qz_tea.content.startswith(b"%PDF-")
-    )
-    record_feature(
-        "MVP-11",
-        "Word (DOCX) & PDF Export (Lesson Plan + Student/Teacher Quiz)",
-        docx_valid and pdf_valid and quiz_exports_valid,
-        (time.perf_counter() - t0) * 1000,
-        f"lp_docx={len(r_lp_docx.content)}B, lp_pdf={len(r_lp_pdf.content)}B, qz_student_docx={len(r_qz_stu.content)}B, qz_teacher_pdf={len(r_qz_tea.content)}B",
-    )
+        pdf_valid = r_lp_pdf.status_code == 200 and r_lp_pdf.content.startswith(b"%PDF-")
+        quiz_exports_valid = (
+            r_qz_stu.status_code == 200
+            and len(r_qz_stu.content) > 1000
+            and r_qz_tea.status_code == 200
+            and r_qz_tea.content.startswith(b"%PDF-")
+        )
+        record_feature(
+            "MVP-11",
+            "Word (DOCX) & PDF Export (Lesson Plan + Student/Teacher Quiz)",
+            docx_valid and pdf_valid and quiz_exports_valid,
+            (time.perf_counter() - t0) * 1000,
+            f"lp_docx={len(r_lp_docx.content)}B, lp_pdf={len(r_lp_pdf.content)}B, qz_student_docx={len(r_qz_stu.content)}B, qz_teacher_pdf={len(r_qz_tea.content)}B",
+        )
 
     all_passed = all(f["passed"] for f in features)
     return {

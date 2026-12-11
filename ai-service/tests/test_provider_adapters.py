@@ -140,6 +140,67 @@ class TestGeminiProvider:
                 await provider.generate_structured_output("System", "User", SampleLessonPlan)
 
     @pytest.mark.asyncio
+    async def test_gemini_retries_transient_503_and_succeeds(self):
+        """Transient HTTP 503 UNAVAILABLE is retried and succeeds without failing the request."""
+        provider = GeminiProvider(
+            api_key="test-key-gemini",
+            model_name="gemini-3.5-flash",
+            max_retries=2,
+            retry_base_delay=0.0,
+        )
+        plan = SampleLessonPlan(title="Pytago", grade="8", duration_minutes=45, objectives=["Hiểu định lý"])
+        err_resp = httpx.Response(
+            503,
+            json={"error": {"code": 503, "status": "UNAVAILABLE", "message": "High demand"}},
+            request=httpx.Request("POST", "https://generativelanguage.googleapis.com"),
+        )
+        ok_resp = httpx.Response(
+            200,
+            json={"candidates": [{"content": {"parts": [{"text": plan.model_dump_json()}]}}]},
+            request=httpx.Request("POST", "https://generativelanguage.googleapis.com"),
+        )
+        with patch.object(httpx.AsyncClient, "post", new=AsyncMock(side_effect=[err_resp, ok_resp])) as post:
+            result = await provider.generate_structured_output("System", "User", SampleLessonPlan)
+
+        assert result.title == "Pytago"
+        assert post.call_count == 2
+
+    @pytest.mark.asyncio
+    async def test_gemini_falls_back_to_secondary_model_on_daily_429(self):
+        """Daily 429 quota exhaustion on primary model immediately falls back to secondary real Gemini model."""
+        provider = GeminiProvider(
+            api_key="test-key-gemini",
+            model_name="gemini-3.5-flash",
+            fallback_models=["gemini-3.5-flash-lite"],
+            max_retries=2,
+            retry_base_delay=0.0,
+        )
+        plan = SampleLessonPlan(title="Rubric Pytago", grade="8", duration_minutes=45, objectives=["Đánh giá"])
+        quota_resp = httpx.Response(
+            429,
+            json={
+                "error": {
+                    "code": 429,
+                    "status": "RESOURCE_EXHAUSTED",
+                    "message": "Quota exceeded for metric: generate_content_free_tier_requests, per day limit exceeded.",
+                }
+            },
+            request=httpx.Request("POST", "https://generativelanguage.googleapis.com"),
+        )
+        ok_resp = httpx.Response(
+            200,
+            json={"candidates": [{"content": {"parts": [{"text": plan.model_dump_json()}]}}]},
+            request=httpx.Request("POST", "https://generativelanguage.googleapis.com"),
+        )
+        with patch.object(httpx.AsyncClient, "post", new=AsyncMock(side_effect=[quota_resp, ok_resp])) as post:
+            result = await provider.generate_structured_output("System", "User", SampleLessonPlan)
+
+        assert result.title == "Rubric Pytago"
+        assert post.call_count == 2
+        assert "gemini-3.5-flash:generateContent" in post.call_args_list[0].args[0]
+        assert "gemini-3.5-flash-lite:generateContent" in post.call_args_list[1].args[0]
+
+    @pytest.mark.asyncio
     async def test_gemini_generate_embeddings_success(self):
         """AC1: Gemini adapter tạo dense embeddings 768 chiều."""
         provider = GeminiProvider(api_key="test-key-gemini")
