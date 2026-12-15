@@ -2,7 +2,7 @@
 # AI Teacher Copilot — All-In-One Full Stack Docker Compose Configuration
 # ==============================================================================
 # Runs the ENTIRE system in Docker with a single command:
-#   docker compose -f docker-compose.full.yml up --build -d
+#   docker compose up -d --build --wait
 #
 # Services included:
 # 1. PostgreSQL 16 + pgvector (Database & Embeddings)
@@ -155,7 +155,7 @@ services:
       MAIL_FROM: ${MAIL_FROM:-noreply@aiteachercopilot.com}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
     env_file:
-      - .env
+      - ${ATC_ENV_FILE:-.env}
     ports:
       - "${BACKEND_HOST_PORT:-8081}:8080"
     depends_on:

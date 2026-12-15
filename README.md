@@ -172,22 +172,25 @@ AI_SERVICE_API_KEY=your_internal_shared_secret_key
 
 > ⚠️ **Tuyệt đối không** commit file `.env` chứa credentials thực lên Git.
 
-### Chạy toàn bộ dự án bằng Docker
+### Lựa chọn khởi chạy
 
-Sau khi điền cấu hình vào `.env`, chạy từ thư mục gốc:
+Bạn có thể chọn 1 trong 3 cách khởi chạy (Xem chi tiết tại [`docs/Deployment_Guide.md`](./docs/Deployment_Guide.md) và [`docs/RUN_GUIDE.md`](./docs/RUN_GUIDE.md)):
 
-```bash
-docker compose up -d --build --wait
-```
+* **🛡️ Cách 1: Triển khai Cụm Production Chuẩn Bảo Mật (Nginx HTTPS 80/443 + Mạng Nội Bộ Cô Lập):**
+  ```bash
+  docker compose --env-file .env -f infrastructure/docker-compose/docker-compose.prod.yml -p atc-prod up --build -d
+  ```
+  Truy cập Web Client tại: `https://localhost` &nbsp;|&nbsp; Swagger UI: `https://localhost/api/swagger-ui/index.html`
 
-Mở [AI Teacher Copilot](https://localhost:21443) hoặc [Mailpit](http://localhost:21825) để xem email xác minh và đặt lại mật khẩu. Giao diện dùng chứng chỉ HTTPS cục bộ tự ký.
+* **🌟 Cách 2: Chạy toàn bộ ứng dụng local bằng Docker Compose:**
+  ```bash
+  docker compose up -d --build --wait
+  ```
+  Truy cập Web Client tại: `http://localhost:3000`
 
-Xem [hướng dẫn chạy local](./docs/RUN_GUIDE.md) và [hướng dẫn triển khai Production](./docs/Deployment_Guide.md).
+* **🛠️ Cách 3: Khởi chạy Chế độ Lập trình (Dev Mode — Hot Reload khi đang code):**
 
-### Chế độ lập trình với Hot Reload
-
-Dùng các bước dưới đây khi muốn chạy ứng dụng trực tiếp trên máy trong lúc chỉnh sửa mã nguồn.
-
+---
 
 ### Bước 1: Khởi chạy Infrastructure (Terminal 1)
 

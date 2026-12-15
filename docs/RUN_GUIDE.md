@@ -4,34 +4,31 @@
 
 ---
 
-## Chạy toàn bộ dự án bằng Docker Compose
+## 🌟 CÁCH 1: Khởi Chạy Trọn Gói 1 Lệnh (All-In-One Docker)
+> **Khuyên dùng khi:** Dự án hoàn thành, chạy thử nghiệm toàn diện, Demo bảo vệ đồ án hoặc Deploy máy chủ.
 
-Điền cấu hình vào `.env` tại thư mục gốc rồi chạy:
+Toàn bộ **5 dịch vụ** (PostgreSQL 16 + pgvector, MinIO, FastAPI AI, Spring Boot 3, React 18 + Nginx) sẽ tự động build và chạy chỉ với **1 câu lệnh duy nhất**:
 
+### 1. Lệnh khởi chạy:
 ```bash
 docker compose up -d --build --wait
 ```
 
-| Dịch vụ | Địa chỉ |
-|---|---|
-| Giao diện | [https://localhost:21443](https://localhost:21443) |
-| REST API | `https://localhost:21443/api` |
-| Mailpit | [http://localhost:21825](http://localhost:21825) |
+### 2. Địa chỉ truy cập các dịch vụ:
+| Dịch vụ | Địa chỉ URL | Ghi chú |
+|---|---|---|
+| 🖥️ **Frontend Web Client** | **`http://localhost:3000`** | Giao diện React phục vụ qua Nginx |
+| 🛡️ **Spring Boot Backend** | `http://localhost:8081/api` | REST API Gateway |
+| 🧠 **FastAPI AI Engine** | `http://localhost:8001` | AI RAG Service nội bộ |
+| 🗄️ **MinIO S3 Console** | `http://localhost:9003` | Quản lý file (User: `minioadmin` / Pass: `changeme_minio_password`) |
+| 🐘 **PostgreSQL pgvector** | `localhost:5433` | Database & Vector Embeddings |
 
-Project `atc-ui-review` dùng chung cấu hình dịch vụ với bản triển khai. PostgreSQL, MinIO, FastAPI và Spring Boot giao tiếp qua mạng Docker nội bộ. Email xác minh và đặt lại mật khẩu được chuyển vào Mailpit.
-
-HTTPS local dùng chứng chỉ tự ký. Để kiểm thử đăng nhập Google tại URL này, OAuth client đã cấu hình trong `.env` cần cho phép `https://localhost:21443` trong **Authorized JavaScript origins**.
-
+### 3. Lệnh dừng hệ thống:
 ```bash
-docker compose ps -a
-docker compose logs -f backend ai-service
-docker compose stop
+docker compose down
 ```
 
-Lệnh `stop` giữ dữ liệu trong các volume để dùng tiếp ở lần chạy sau.
-
 ---
-
 
 ## 🛠️ CÁCH 2: Khởi Chạy Chế Độ Lập Trình (Dev Mode — Hot Reload)
 > **Khuyên dùng khi:** Đang code tính năng mới, cần sửa code giao diện hoặc backend và thấy kết quả ngay trong 0.5s.
@@ -72,3 +69,24 @@ npm run dev
 *(Truy cập `http://localhost:5173` để code với Hot-Reload)*
 
 ---
+
+## 🧹 Các Lệnh Xử Lý & Dọn Dẹp Hữu Ích
+
+### 1. Xem Log lỗi của Docker:
+```bash
+# Xem log toàn bộ
+docker compose logs -f
+
+# Xem log riêng 1 dịch vụ (vd: backend hoặc ai-service)
+docker compose logs -f backend
+docker compose logs -f ai-service
+```
+
+### 2. Xóa sạch dữ liệu Database để reset từ đầu:
+```bash
+docker compose down -v
+```
+
+---
+
+*Lưu trữ tại `docs/RUN_GUIDE.md` · AI Teacher Copilot for K-12 Teachers*

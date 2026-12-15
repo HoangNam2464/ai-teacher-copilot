@@ -1,7 +1,5 @@
-# Local application stack. Run from the repository root with its .env file.
-name: atc-ui-review
+# Full local application stack.
+name: ai-teacher-copilot
 
 include:
-  - path:
-      - infrastructure/docker-compose/docker-compose.prod.yml
-      - infrastructure/docker-compose/docker-compose.local.yml
+  - docker-compose.full.yml
