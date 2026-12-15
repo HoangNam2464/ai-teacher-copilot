@@ -195,6 +195,7 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-noreply@aiteachercopilot.com}
       FRONTEND_URL: ${FRONTEND_URL:-https://localhost}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://localhost,http://localhost,http://localhost:3000,http://localhost:5173}
     expose:
       - "8080"
@@ -228,6 +229,8 @@ services:
     build:
       context: ../../frontend
       dockerfile: ../infrastructure/docker/frontend.Dockerfile
+      args:
+        GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     container_name: atc-prod-nginx
     environment:
       ATC_TLS_MODE: ${ATC_TLS_MODE:-local-demo}

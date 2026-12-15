@@ -182,9 +182,9 @@ Bạn có thể chọn 1 trong 3 cách khởi chạy (Xem chi tiết tại [`doc
   ```
   Truy cập Web Client tại: `https://localhost` &nbsp;|&nbsp; Swagger UI: `https://localhost/api/swagger-ui/index.html`
 
-* **🌟 Cách 2: Khởi chạy All-In-One Local Demo (`docker-compose.full.yml`):**
+* **🌟 Cách 2: Chạy toàn bộ ứng dụng local bằng Docker Compose:**
   ```bash
-  docker compose -f docker-compose.full.yml up --build -d
+  docker compose up -d --build --wait
   ```
   Truy cập Web Client tại: `http://localhost:3000`
 
@@ -196,12 +196,12 @@ Bạn có thể chọn 1 trong 3 cách khởi chạy (Xem chi tiết tại [`doc
 
 ```bash
 # Tại thư mục gốc của project
-docker compose up -d
+docker compose --env-file .env -p ai-teacher-copilot -f infrastructure/docker-compose/docker-compose.dev.yml up -d
 ```
 
 ```bash
 # Kiểm tra trạng thái
-docker compose ps
+docker compose --env-file .env -p ai-teacher-copilot -f infrastructure/docker-compose/docker-compose.dev.yml ps
 ```
 
 Đợi PostgreSQL và MinIO **healthy** trước khi chạy các service tiếp theo.

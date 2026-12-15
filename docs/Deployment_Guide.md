@@ -58,7 +58,7 @@ docker compose --env-file .env \
 ### Bước 2B: Khởi chạy All-in-One Local Demo / Kiểm thử Trực tiếp Các Service (`docker-compose.full.yml`)
 Dùng khi cần truy cập trực tiếp từng cổng host để debug cục bộ:
 ```bash
-docker compose -f docker-compose.full.yml up -d --build
+docker compose up -d --build --wait
 ```
 - Web UI: `http://localhost:3000` | Backend: `http://localhost:8081/api` | FastAPI: `http://localhost:8001` | Postgres: `localhost:5433` | MinIO Console: `http://localhost:9003`.
 

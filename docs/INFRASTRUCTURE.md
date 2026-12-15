@@ -56,21 +56,21 @@
 ### Entry point
 ```bash
 # Khởi động infrastructure (Postgres + MinIO)
-docker compose up -d
+docker compose --env-file .env -p ai-teacher-copilot -f infrastructure/docker-compose/docker-compose.dev.yml up -d
 
 # Kiểm tra health
-docker compose ps
+docker compose --env-file .env -p ai-teacher-copilot -f infrastructure/docker-compose/docker-compose.dev.yml ps
 
 # Dừng
-docker compose down
+docker compose --env-file .env -p ai-teacher-copilot -f infrastructure/docker-compose/docker-compose.dev.yml down
 
 # Dừng + xóa data volumes
-docker compose down -v
+docker compose --env-file .env -p ai-teacher-copilot -f infrastructure/docker-compose/docker-compose.dev.yml down -v
 ```
 
 ### File structure
 ```
-docker-compose.yml                              ← Root entry point
+docker-compose.yml                              ← Full local application entry point
 infrastructure/
 ├── docker-compose/
 │   ├── docker-compose.dev.yml                  ← Dev services config
@@ -274,7 +274,7 @@ cp .env.example .env
 # → Điền các giá trị thực vào .env
 
 # 3. Start infrastructure
-docker compose up -d
+docker compose --env-file .env -p ai-teacher-copilot -f infrastructure/docker-compose/docker-compose.dev.yml up -d
 
 # 4. Start Backend (Spring Boot)
 cd backend

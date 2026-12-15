@@ -29,13 +29,9 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Make mvnw executable
-        working-directory: backend
-        run: chmod +x mvnw
-
       - name: Build and Test
         working-directory: backend
-        run: ./mvnw test --no-transfer-progress
+        run: mvn -B test --no-transfer-progress
         env:
           SPRING_PROFILES_ACTIVE: test
 
