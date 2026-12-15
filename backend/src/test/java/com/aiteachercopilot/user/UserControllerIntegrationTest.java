@@ -161,20 +161,18 @@ public class UserControllerIntegrationTest {
     }
 
     @Test
-    @DisplayName("PUT /users/me/plan - Cập nhật gói đăng ký thành PRO thành công")
-    void updatePlan_Success() throws Exception {
+    @DisplayName("PUT /users/me/plan - Từ chối tự nâng cấp khi chưa kết nối thanh toán")
+    void updatePlan_BillingUnavailable() throws Exception {
         UserDto.UpdatePlanRequest request = new UserDto.UpdatePlanRequest("PRO");
 
         mockMvc.perform(put("/users/me/plan")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.plan").value("PRO"));
+                .andExpect(status().isServiceUnavailable());
 
         User reloaded = userRepository.findById(testUser.getId()).orElseThrow();
-        assertThat(reloaded.getPlan()).isEqualTo("PRO");
+        assertThat(reloaded.getPlan()).isEqualTo("FREE");
     }
 
     @Test

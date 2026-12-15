@@ -488,7 +488,7 @@ export function HowItWorksSection() {
             <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6">
               {t('howItWorks.title')}{' '}
               <span className="relative inline-block">
-                <span className="bg-gradient-to-r from-emerald-500 via-green-500 to-teal-500 bg-clip-text text-transparent">
+                <span className="text-emerald-700 dark:text-emerald-400">
                   {t('howItWorks.titleHighlight')}
                 </span>
                 <motion.svg
@@ -590,6 +590,7 @@ export function HowItWorksSection() {
             {activeStep === 2 && t('howItWorks.status.generating')}
             {activeStep === 3 && t('howItWorks.status.exporting')}
           </motion.p>
+          <p className="mt-2 text-xs text-muted-foreground">{t('howItWorks.simulationNotice')}</p>
         </motion.div>
       </div>
     </section>

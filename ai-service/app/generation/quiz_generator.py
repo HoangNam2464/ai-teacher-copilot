@@ -204,7 +204,6 @@ def validate_and_repair_quiz(
             )
 
         raw_explanation = str(q_data.get("explanation") or "").strip()
-        explanation = raw_explanation or "Giải thích dựa trên tài liệu tham khảo bài học."
         classification = bloom_classifier.classify_question(
             question_text=q_text,
             options=q_data.get("options"),
@@ -213,37 +212,24 @@ def validate_and_repair_quiz(
         )
         bloom_level = classification.level_titlecase
 
-        # Resolve citations
-        q_chunk_ids = q_data.get("source_chunk_ids") or []
-        if not isinstance(q_chunk_ids, list) or len(q_chunk_ids) == 0:
-            q_chunk_ids = fallback_chunk_ids
+        if not raw_explanation and (q_type == "MCQ" or q_data.get("correct_answer")):
+            raise QuizValidationError(
+                f"Question {idx} is missing an explanation",
+                details={"question_index": idx},
+            )
+
+        reported_ids = q_data.get("source_chunk_ids")
+        q_chunk_ids = [
+            chunk_id for chunk_id in reported_ids
+            if isinstance(chunk_id, str) and (context_chunks is None or chunk_id in fallback_chunk_ids)
+        ] if isinstance(reported_ids, list) else []
 
         if q_type == "MCQ":
             # 2. Validate & Repair MCQ
             cleaned_options = repair_and_clean_options(q_data.get("options"))
 
             # Check option validity: must be exactly 4 non-empty options
-            if len(cleaned_options) < 4:
-                # If less than 2 distinct options, question cannot be repaired safely
-                if len(cleaned_options) < 2:
-                    raise QuizValidationError(
-                        f"MCQ Question {idx} has fewer than 2 valid options, cannot repair",
-                        details={"question_index": idx, "options": cleaned_options},
-                    )
-
-                # Attempt repair by filling missing distractors if we have at least 2 distinct options
-                existing_set = set(cleaned_options)
-                fallback_distractors = [
-                    "Phương án không chính xác theo bài học",
-                    "Không có đủ dữ kiện để kết luận",
-                    "Tất cả các phương án trên đều sai",
-                ]
-                for distractor in fallback_distractors:
-                    if distractor not in existing_set and len(cleaned_options) < 4:
-                        cleaned_options.append(distractor)
-                        existing_set.add(distractor)
-
-            elif len(cleaned_options) > 4:
+            if len(cleaned_options) > 4:
                 # Deduplicate and trim to exactly 4 options
                 seen = set()
                 deduped = []
@@ -280,26 +266,17 @@ def validate_and_repair_quiz(
             if correct_index is None and raw_answer is not None:
                 ans_str = str(raw_answer).strip()
 
-                # Check if matches 'A', 'B', 'C', 'D'
-                upper_ans = ans_str.upper()
-                if upper_ans in option_letters:
-                    correct_index = option_letters.index(upper_ans)
-                    correct_letter = upper_ans
-                elif upper_ans.startswith("A") or "ĐÁP ÁN A" in upper_ans:
-                    correct_index, correct_letter = 0, "A"
-                elif upper_ans.startswith("B") or "ĐÁP ÁN B" in upper_ans:
-                    correct_index, correct_letter = 1, "B"
-                elif upper_ans.startswith("C") or "ĐÁP ÁN C" in upper_ans:
-                    correct_index, correct_letter = 2, "C"
-                elif upper_ans.startswith("D") or "ĐÁP ÁN D" in upper_ans:
-                    correct_index, correct_letter = 3, "D"
-                else:
-                    # Match by option text content
-                    for opt_idx, opt_text in enumerate(cleaned_options):
-                        if opt_text.lower() == ans_str.lower() or ans_str.lower() in opt_text.lower():
-                            correct_index = opt_idx
-                            correct_letter = option_letters[opt_idx]
-                            break
+                matching_option = next(
+                    (index for index, option in enumerate(cleaned_options) if option.casefold() == ans_str.casefold()),
+                    None,
+                )
+                letter_match = re.match(r"^(?:ĐÁP ÁN\s+)?([A-D])(?:$|[.):]\s*)", ans_str.upper())
+                if matching_option is not None:
+                    correct_index = matching_option
+                    correct_letter = option_letters[matching_option]
+                elif letter_match:
+                    correct_letter = letter_match.group(1)
+                    correct_index = option_letters.index(correct_letter)
 
             # If answer key cannot be found or resolved, reject the question
             if correct_index is None or not (0 <= correct_index < 4):
@@ -321,7 +298,7 @@ def validate_and_repair_quiz(
                     options=cleaned_options,
                     correct_answer=correct_letter,
                     correct_answer_index=correct_index,
-                    explanation=explanation,
+                    explanation=raw_explanation,
                     bloom_taxonomy_level=bloom_level,
                     source_chunk_ids=q_chunk_ids,
                 )
@@ -348,7 +325,7 @@ def validate_and_repair_quiz(
                     options=None,
                     correct_answer=raw_answer,
                     correct_answer_index=None,
-                    explanation=explanation,
+                    explanation=raw_explanation,
                     bloom_taxonomy_level=bloom_level,
                     source_chunk_ids=q_chunk_ids,
                 )

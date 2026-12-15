@@ -378,8 +378,8 @@ export function FeaturesSection() {
       title: t('features.items.f4Title'),
       description: t('features.items.f4Desc'),
       icon: Tag,
-      gradient: 'from-purple-500 to-violet-500',
-      demo: <GenericFeatureDemo icon={Tag} gradient="from-purple-500 to-violet-500" title={t('features.items.f4Title')} items={[t('bloom.remember'), t('bloom.understand'), t('bloom.apply'), t('bloom.analyze'), t('bloom.evaluate'), t('bloom.create')]} />,
+      gradient: 'from-emerald-600 to-green-600',
+      demo: <GenericFeatureDemo icon={Tag} gradient="from-emerald-600 to-green-600" title={t('features.items.f4Title')} items={[t('bloom.remember'), t('bloom.understand'), t('bloom.apply'), t('bloom.analyze'), t('bloom.evaluate'), t('bloom.create')]} />,
     },
     {
       key: 'citation',
@@ -427,7 +427,7 @@ export function FeaturesSection() {
             <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4 leading-tight">
               {t('features.title')}{' '}
               <span className="relative inline-block">
-                <span className="bg-gradient-to-r from-emerald-500 via-green-500 to-teal-500 bg-clip-text text-transparent">
+                <span className="text-emerald-700 dark:text-emerald-400">
                   {t('features.titleHighlight')}
                 </span>
                 <motion.svg className="absolute -bottom-1.5 left-0 w-full" viewBox="0 0 300 12" initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 1, delay: 0.5 }}>
@@ -460,6 +460,9 @@ export function FeaturesSection() {
 
           {/* Center Demo */}
           <div className="relative bg-card border border-border/50 rounded-2xl overflow-hidden shadow-xl shadow-black/5 dark:shadow-black/20 min-h-[300px]">
+            <span className="absolute right-3 top-3 z-10 rounded-full border border-border bg-background/95 px-2.5 py-1 text-xs text-muted-foreground">
+              {t('features.simulationNotice')}
+            </span>
             {/* Gradient top bar */}
             <motion.div
               className={cn('absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r', activeFeature.gradient)}

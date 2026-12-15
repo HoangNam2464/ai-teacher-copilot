@@ -5,9 +5,11 @@ import com.aiteachercopilot.document.DocumentRepository;
 import com.aiteachercopilot.workspace.WorkspaceRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.UUID;
 
@@ -78,17 +80,14 @@ public class UserService {
         return UserDto.ProfileResponse.fromEntity(updated);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public UserDto.ProfileResponse updatePlan(UUID userId, UserDto.UpdatePlanRequest request) {
         User user = findUserById(userId);
-        if (request.getPlan() == null || request.getPlan().isBlank()) {
-            throw new IllegalArgumentException("Gói đăng ký không được để trống.");
+        UserDto.ProfileResponse profile = UserDto.ProfileResponse.fromEntity(user);
+        if (!profile.getPlan().equalsIgnoreCase(request.getPlan().trim())) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "BILLING_UNAVAILABLE");
         }
-        String plan = request.getPlan().trim().toUpperCase();
-        user.setPlan(plan);
-        User updated = userRepository.save(user);
-        log.info("Plan updated to {} for user: id={}", plan, user.getId());
-        return UserDto.ProfileResponse.fromEntity(updated);
+        return profile;
     }
 
     @Transactional

@@ -44,6 +44,8 @@ class AIProviderFactory:
         or the application settings (settings.AI_PROVIDER).
         """
         target = (provider_name or settings.AI_PROVIDER).strip().lower()
+        if target == "mock" and settings.FASTAPI_ENV.strip().lower() in {"prod", "production"}:
+            raise UnsupportedProviderError("Mock AI provider is unavailable in production.")
 
         if target in self._instances:
             return self._instances[target]

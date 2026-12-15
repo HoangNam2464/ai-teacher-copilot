@@ -97,17 +97,20 @@ export function QuizGeneratorPage() {
 
       const res = await quizApi.generateQuiz(activeWorkspace.id, payload);
       const quizData = res?.data?.data || res?.data || res;
+      if (!quizData?.id || !Number.isInteger(quizData.version)) {
+        throw new Error('Expected a persisted quiz and its version');
+      }
       setResult(quizData);
       setBloomFilter('ALL');
 
       // Initialize version history with v1 (FE-016)
-      const initialVer = Number(quizData?.version) || 1;
+      const initialVer = quizData.version;
       const initialEntry = {
-        id: quizData?.id || 'v1',
+        id: quizData.id,
         version: initialVer,
         data: quizData,
         instructions: instructions.trim() || '',
-        createdAt: quizData?.createdAt || new Date().toISOString(),
+        createdAt: quizData.createdAt,
       };
       setVersions([initialEntry]);
       setCurrentVersion(initialVer);
@@ -146,58 +149,29 @@ export function QuizGeneratorPage() {
 
     try {
       setIsRegenerating(true);
-      let newResult = null;
+      if (!result?.id) throw new Error('Cannot regenerate a quiz without a persisted version');
 
-      // Call backend regenerate endpoint if an existing content ID is present
-      if (result?.id) {
-        try {
-          const res = await quizApi.regenerateQuiz(activeWorkspace.id, result.id, {
-            instructions: refinementInstructions,
-          });
-          newResult = res?.data?.data || res?.data || res;
-        } catch (apiErr) {
-          console.warn('Backend regenerate endpoint error, falling back to generateQuiz:', apiErr);
-        }
-      }
-
-      // Fallback: generate new quiz with combined refinement instructions
-      if (!newResult) {
-        const combined = [instructions, refinementInstructions].filter(Boolean).join('. ');
-        const payload = {
-          subject: subject.trim() || activeWorkspace.subject || t('common.defaultSubject', 'Toán học'),
-          gradeLevel: gradeLevel.trim() || activeWorkspace.gradeLevel || t('common.defaultGrade', 'Lớp 10'),
-          topic: topic.trim(),
-          numQuestions: Number(questionCount),
-          questionCount: Number(questionCount),
-          difficulty,
-          targetBloomLevel,
-          instructions: combined,
-        };
-        const res = await quizApi.generateQuiz(activeWorkspace.id, payload);
-        newResult = res?.data?.data || res?.data || res;
-      }
-
-      const nextVerNum = (Number(currentVersion) || versions.length || 1) + 1;
-      const versionedResult = {
-        ...newResult,
-        version: newResult?.version || nextVerNum,
-      };
-
-      const newVersionEntry = {
-        id: versionedResult?.id || `v${nextVerNum}`,
-        version: nextVerNum,
-        data: versionedResult,
+      const response = await quizApi.regenerateQuiz(activeWorkspace.id, result.id, {
         instructions: refinementInstructions,
-        createdAt: versionedResult?.createdAt || new Date().toISOString(),
-      };
+      });
+      const next = response?.data;
+      if (!next?.id || next.parentId !== (result.parentId ?? result.id) || !Number.isInteger(next.version)) {
+        throw new Error('Expected a new persisted version of the selected quiz');
+      }
 
-      setVersions((prev) => [...prev, newVersionEntry]);
-      setCurrentVersion(nextVerNum);
-      setResult(versionedResult);
+      setVersions((previous) => [...previous, {
+        id: next.id,
+        version: next.version,
+        data: next,
+        instructions: refinementInstructions,
+        createdAt: next.createdAt,
+      }]);
+      setCurrentVersion(next.version);
+      setResult(next);
       setBloomFilter('ALL');
       setIsRegenerateModalOpen(false);
       toast.success(
-        t('generation.regenerateSuccess', `Đã tạo thành công phiên bản v${nextVerNum}!`, { version: nextVerNum })
+        t('generation.regenerateSuccess', `Đã tạo thành công phiên bản v${next.version}!`, { version: next.version })
       );
     } catch (err) {
       console.error('Quiz regeneration failed:', err);

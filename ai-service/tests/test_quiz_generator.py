@@ -209,15 +209,15 @@ class TestOptionsCleaningAndValidity:
         assert len(repaired.questions[0].options) == 4
         assert repaired.questions[0].options == ["Opt 1", "Opt 2", "Opt 3", "Opt 4"]
 
-    def test_reject_when_mcq_has_fewer_than_two_options(self):
-        """Khi MCQ chỉ có dưới 2 options, không thể sửa an toàn và phải REJECT."""
+    def test_reject_when_mcq_has_fewer_than_four_options(self):
+        """Không điền phương án mẫu khi MCQ có ít hơn 4 lựa chọn."""
         req = make_sample_request()
         raw = make_valid_raw_quiz_dict()
-        raw["questions"][0]["options"] = ["Chỉ có 1 phương án duy nhất"]
+        raw["questions"][0]["options"] = ["Phương án thứ nhất", "Phương án thứ hai", "Phương án thứ ba"]
 
         with pytest.raises(QuizValidationError) as exc_info:
             validate_and_repair_quiz(raw, req)
-        assert "fewer than 2 valid options" in str(exc_info.value)
+        assert "must have exactly 4 valid options" in str(exc_info.value)
 
 
 # ============================================================================
@@ -309,7 +309,7 @@ class TestOutputRepairAndRejection:
         assert normalize_bloom_level("invalid_level") == "Understand"
 
     def test_auto_fill_citations_from_context_when_missing(self):
-        """Tự động kế thừa source_chunk_ids từ context nếu LLM không điền ở cấp câu hỏi."""
+        """Giữ tài liệu ở cấp đề khi Gemini không chỉ rõ nguồn cho từng câu."""
         req = make_sample_request()
         raw = make_valid_raw_quiz_dict(chunk_id="context-chunk-99")
         raw["questions"][0]["source_chunk_ids"] = []
@@ -324,7 +324,7 @@ class TestOutputRepairAndRejection:
         )
 
         repaired = validate_and_repair_quiz(raw, req, context_chunks=[context_chunk])
-        assert str(context_chunk.id) in repaired.questions[0].source_chunk_ids
+        assert repaired.questions[0].source_chunk_ids == []
         assert str(context_chunk.id) in repaired.source_chunk_ids
 
 
