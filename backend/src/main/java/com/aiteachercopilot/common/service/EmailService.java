@@ -66,7 +66,7 @@ public class EmailService {
         String htmlContent = buildPasswordResetEmailTemplate(fullName, resetUrl);
         String plainText = buildPasswordResetPlainText(fullName, resetUrl);
 
-        sendMultipartEmail(toEmail, subject, plainText, resetUrl);
+        sendMultipartEmail(toEmail, subject, plainText, htmlContent);
     }
 
     private void sendMultipartEmail(String toEmail, String subject, String plainText, String htmlContent) {

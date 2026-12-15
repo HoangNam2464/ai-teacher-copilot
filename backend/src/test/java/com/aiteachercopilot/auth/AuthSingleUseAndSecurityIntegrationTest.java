@@ -207,5 +207,17 @@ class AuthSingleUseAndSecurityIntegrationTest {
         String rawMime = raw.toString(StandardCharsets.UTF_8);
         assertThat(rawMime).contains("text/plain").contains("text/html");
         assertThat(rawMime).contains("Thank you for registering");
+
+        MimeMessage resetMessage = new MimeMessage(Session.getInstance(new Properties()));
+        when(mockSender.createMimeMessage()).thenReturn(resetMessage);
+        realEmailService.sendPasswordResetEmail("teacher@example.test", "Co Lan", "https://localhost:21443/reset-password?token=abc");
+        verify(mockSender).send(resetMessage);
+        resetMessage.saveChanges();
+
+        assertThat(resetMessage.getSubject()).contains("Đặt lại mật khẩu").contains("Reset Your Password");
+        ByteArrayOutputStream rawReset = new ByteArrayOutputStream();
+        resetMessage.writeTo(rawReset);
+        assertThat(rawReset.toString(StandardCharsets.UTF_8))
+                .contains("text/plain", "text/html", "[VI]", "[EN]", "btn-reset", "Hello <strong>Co Lan</strong>");
     }
 }
