@@ -29,9 +29,9 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Build and Test (profile=test → H2 in-memory)
+      - name: Build and Test
         working-directory: backend
-        run: mvn -B test --no-transfer-progress -P test
+        run: mvn -B test --no-transfer-progress
         env:
           SPRING_PROFILES_ACTIVE: test
 
