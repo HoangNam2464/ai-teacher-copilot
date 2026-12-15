@@ -56,9 +56,13 @@ export function LessonPlannerPage() {
   // Citation Drawer State
   const [isCitationOpen, setIsCitationOpen] = useState(false);
 
-  // Auto-Save callback: persists to localStorage and attempts backend sync
+  // Keep the recovery draft in step with a successful server save.
   const handleAutoSave = async (currentPlan) => {
-    if (!activeWorkspace?.id || !currentPlan) return;
+    const generationId = result?.id || result?.data?.id;
+    if (!activeWorkspace?.id || !currentPlan || !generationId || generationId === 'latest') {
+      throw new Error('Cannot sync a lesson without a persisted generation');
+    }
+    await lessonPlannerApi.updateLessonPlan(activeWorkspace.id, generationId, { contentData: currentPlan });
 
     const formState = {
       topic,
@@ -69,7 +73,6 @@ export function LessonPlannerPage() {
       instructions,
     };
 
-    // 1. Primary persistence: localStorage for instant recovery upon page refresh
     lessonStorage.saveDraft(activeWorkspace.id, {
       result: {
         ...(result || {}),
@@ -79,19 +82,6 @@ export function LessonPlannerPage() {
       plan: currentPlan,
       form: formState,
     });
-
-    // 2. Secondary persistence: attempt backend update if generationId is available
-    const generationId = result?.id || result?.data?.id;
-    if (generationId && generationId !== 'latest') {
-      try {
-        await lessonPlannerApi.updateLessonPlan(activeWorkspace.id, generationId, {
-          contentData: currentPlan,
-        });
-      } catch (err) {
-        // Backend PUT may not be present yet; draft is safely preserved in localStorage
-        console.warn('Backend update failed, draft safely preserved locally:', err);
-      }
-    }
   };
 
   const autoSaveState = useAutoSave({

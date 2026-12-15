@@ -135,6 +135,7 @@
     "workspaceBtn": "Workspace"
   },
   "hero": {
+    "previewLabel": "Illustrative preview",
     "badge": "AI Assistant for K-12 Teachers",
     "titleLine1": "Drop Notes,",
     "titleLine2": "Ace Any Exam.",
@@ -269,6 +270,7 @@
     }
   },
   "howItWorks": {
+    "simulationNotice": "Illustration only. No real file is processed.",
     "badge": "How It Works",
     "title": "From curriculum to classroom",
     "titleHighlight": "in 4 simple steps",
@@ -1030,7 +1032,25 @@
     "comparePlans": "Compare all plans"
   },
   "analytics": {
-    "title": "Analytics",
+    "title": "Workspace analytics",
+    "selectWorkspace": "Select a workspace to see its activity.",
+    "loadError": "Some workspace data could not be loaded.",
+    "workspaceActivity": "Documents and content created",
+    "activityCalendar": "Activity calendar",
+    "sourceGroundingChart": "Source grounding",
+    "aiInteractionChart": "Time spent interacting with AI",
+    "measurementUnavailable": "No measurements available yet.",
+    "noWorkspaceActivity": "There is no activity in this period.",
+    "bloomDistribution": "Bloom taxonomy in generated questions",
+    "noBloomData": "There are no questions with a Bloom level in this period.",
+    "bloomLevels": {
+      "Remember": "Remember",
+      "Understand": "Understand",
+      "Apply": "Apply",
+      "Analyze": "Analyze",
+      "Evaluate": "Evaluate",
+      "Create": "Create"
+    },
     "subtitle": "Track your learning progress",
     "studyTime": "Study Time",
     "cardsReviewed": "Cards Reviewed",
@@ -2900,6 +2920,9 @@
     "paymentError": "Payment could not be processed. Please try again."
   },
   "manageSubscriptionPage": {
+    "currentPlanLabel": "Current plan",
+    "planLoadError": "Could not load the current plan.",
+    "billingUnavailable": "Online billing is not available yet.",
     "backToPlans": "Back to plans",
     "title": "Manage Subscription",
     "plan": "{{name}} Plan",
@@ -3732,7 +3755,7 @@
   "studyHeatmap": {
     "less": "Less",
     "more": "More",
-    "sessions": "{{count}} sessions",
+    "activities": "{{count}} activities",
     "on": "on",
     "months": {
       "jan": "Jan",
@@ -4625,6 +4648,7 @@
     "physicalEducation": "Physical Education"
   },
   "features": {
+    "simulationNotice": "Illustration only",
     "badge": "Core Capabilities",
     "title": "Every tool educators need for",
     "titleHighlight": "impactful teaching",

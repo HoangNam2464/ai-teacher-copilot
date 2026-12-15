@@ -10,7 +10,7 @@ function getIntensity(count, max) {
   return 'bg-green-600 dark:bg-green-500';
 }
 
-export function StudyHeatmap({ data = {}, weeks = 52 }) {
+export function StudyHeatmap({ data = {}, weeks = 52, showValues = true }) {
   const { t } = useTranslation();
   const [tooltip, setTooltip] = useState(null);
 
@@ -40,12 +40,9 @@ export function StudyHeatmap({ data = {}, weeks = 52 }) {
 
   const { grid, monthLabels, maxCount } = useMemo(() => {
     const today = new Date();
-    const totalDays = weeks * 7;
     const startDate = new Date(today);
-    startDate.setDate(today.getDate() - totalDays + 1);
-    // Adjust to start on Sunday
-    const dayOfWeek = startDate.getDay();
-    startDate.setDate(startDate.getDate() - dayOfWeek);
+    startDate.setUTCHours(0, 0, 0, 0);
+    startDate.setUTCDate(startDate.getUTCDate() - startDate.getUTCDay() - (weeks - 1) * 7);
 
     const cells = [];
     let maxVal = 0;
@@ -60,12 +57,12 @@ export function StudyHeatmap({ data = {}, weeks = 52 }) {
         if (count > maxVal) maxVal = count;
         cells.push({ date: dateStr, count, week: w, day: d });
 
-        const month = cursor.getMonth();
+        const month = cursor.getUTCMonth();
         if (month !== lastMonth) {
           months.push({ label: MONTHS[month], week: w });
           lastMonth = month;
         }
-        cursor.setDate(cursor.getDate() + 1);
+        cursor.setUTCDate(cursor.getUTCDate() + 1);
       }
     }
 
@@ -114,6 +111,7 @@ export function StudyHeatmap({ data = {}, weeks = 52 }) {
                       maxCount
                     )} cursor-default transition-colors`}
                     onMouseEnter={(e) => {
+                      if (!showValues) return;
                       const rect = e.currentTarget.getBoundingClientRect();
                       setTooltip({
                         date: cell.date,
@@ -143,13 +141,13 @@ export function StudyHeatmap({ data = {}, weeks = 52 }) {
       </div>
 
       {/* Tooltip */}
-      {tooltip && (
+      {showValues && tooltip && (
         <div
           className="fixed z-50 px-2.5 py-1 bg-popover text-popover-foreground border border-border rounded-md shadow-lg text-xs pointer-events-none"
           style={{ left: tooltip.x - 20, top: tooltip.y }}
         >
           <span className="font-medium">
-            {t('studyHeatmap.sessions', {
+            {t('studyHeatmap.activities', {
               count: tooltip.count,
               defaultValue: `${tooltip.count} hoạt động`,
             })}

@@ -208,15 +208,15 @@ class TestMCQSingleAnswerAndExplanationCompleteness:
             assert len(q.explanation.strip()) >= 15
             assert not any(placeholder in q.explanation.lower() for placeholder in ["todo", "n/a", "none"])
 
-    def test_reject_mcq_when_options_have_fewer_than_two_distinct(self):
-        """Ensures questions with less than 2 distinct options cannot form valid multiple-choice."""
+    def test_reject_mcq_when_options_have_fewer_than_four_distinct(self):
+        """Missing distractors cannot be filled in with generic options."""
         req = make_sample_request(num_questions=3)
         quiz_data = make_full_quiz_dict(num_questions=3, ratio_mcq=1.0)
-        quiz_data["questions"][0]["options"] = ["Chỉ có 1 phương án duy nhất"]
+        quiz_data["questions"][0]["options"] = ["Phương án thứ nhất", "Phương án thứ hai", "Phương án thứ ba"]
 
         with pytest.raises(QuizValidationError) as exc_info:
             validate_and_repair_quiz(quiz_data, req)
-        assert "fewer than 2 valid options" in str(exc_info.value)
+        assert "must have exactly 4 valid options" in str(exc_info.value)
 
 
 # ============================================================================

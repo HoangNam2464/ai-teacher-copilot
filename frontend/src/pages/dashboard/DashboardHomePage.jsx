@@ -1,15 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/hooks/useAuth';
 import { useWorkspaceStore } from '@/stores/workspaceStore';
-import { documentService } from '@/services/documents';
-import { historyService } from '@/services/history';
+import { useWorkspaceActivity } from '@/hooks/useWorkspaceActivity';
 import { PATHS } from '@/routes/paths';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
-import { XPProgressBar } from '@/components/XPProgressBar';
 import {
   Plus,
   FolderOpen,
@@ -17,9 +15,6 @@ import {
   Brain,
   FileText,
   ArrowRight,
-  Sparkles,
-  Trophy,
-  Zap,
   FileQuestion,
   UploadCloud,
   CheckCircle2,
@@ -116,7 +111,7 @@ function RecentWorkspaceCard({ workspace, isActive, onSelect }) {
 export function DashboardHomePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { user, displayName } = useAuth();
+  const { displayName } = useAuth();
   const {
     workspaces,
     activeWorkspace,
@@ -126,51 +121,11 @@ export function DashboardHomePage() {
     setActiveWorkspace,
   } = useWorkspaceStore();
 
-  const [stats, setStats] = useState({
-    documentsCount: 0,
-    lessonPlansCount: 0,
-    quizzesCount: 0,
-  });
+  const { documents, history, hasError } = useWorkspaceActivity(activeWorkspace?.id);
 
   useEffect(() => {
     fetchWorkspaces();
   }, [fetchWorkspaces]);
-
-  // Load auxiliary stats for active workspace in background
-  useEffect(() => {
-    if (!activeWorkspace?.id) return;
-    let isMounted = true;
-
-    async function loadWorkspaceStats() {
-      try {
-        const [docsRes, histRes] = await Promise.allSettled([
-          documentService.getDocuments(activeWorkspace.id),
-          historyService.getHistory(activeWorkspace.id),
-        ]);
-
-        const docs = docsRes.status === 'fulfilled' && Array.isArray(docsRes.value) ? docsRes.value : [];
-        const historyItems = histRes.status === 'fulfilled' && Array.isArray(histRes.value) ? histRes.value : [];
-
-        const lessons = historyItems.filter((i) => i.generationType === 'LESSON_PLAN' || i.type === 'LESSON_PLAN').length;
-        const quizzes = historyItems.filter((i) => i.generationType === 'QUIZ' || i.type === 'QUIZ').length;
-
-        if (isMounted) {
-          setStats({
-            documentsCount: docs.length,
-            lessonPlansCount: lessons,
-            quizzesCount: quizzes,
-          });
-        }
-      } catch (err) {
-        console.warn('Could not load workspace stats:', err);
-      }
-    }
-
-    loadWorkspaceStats();
-    return () => {
-      isMounted = false;
-    };
-  }, [activeWorkspace?.id]);
 
   const handleSelectWorkspace = (workspace) => {
     setActiveWorkspace(workspace);
@@ -224,15 +179,11 @@ export function DashboardHomePage() {
         </div>
       </motion.div>
 
-      {/* XP Progress Bar */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.05 }}
-        className="bg-card border border-border rounded-xl p-4 shadow-xs"
-      >
-        <XPProgressBar />
-      </motion.div>
+      {hasError && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t('analytics.loadError')}
+        </p>
+      )}
 
       {/* Stats Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -245,21 +196,21 @@ export function DashboardHomePage() {
         />
         <StatCard
           icon={BookOpen}
-          value={stats.documentsCount}
+          value={documents?.length ?? '—'}
           label={t('nav.documents', 'Tài liệu học liệu')}
           color="bg-blue-500/10 text-blue-600"
           delay={0.1}
         />
         <StatCard
           icon={Brain}
-          value={stats.lessonPlansCount}
+          value={history?.filter((item) => item.contentType === 'LESSON_PLAN').length ?? '—'}
           label={t('nav.lessonPlanner', 'Giáo án đã soạn')}
           color="bg-purple-500/10 text-purple-600"
           delay={0.15}
         />
         <StatCard
           icon={FileQuestion}
-          value={stats.quizzesCount}
+          value={history?.filter((item) => item.contentType === 'QUIZ').length ?? '—'}
           label={t('nav.quizGenerator', 'Đề thi & Đánh giá')}
           color="bg-amber-500/10 text-amber-600"
           delay={0.2}
@@ -361,37 +312,7 @@ export function DashboardHomePage() {
         )}
       </motion.div>
 
-      {/* Pro Banner for Free users */}
-      {(!user?.plan || user?.plan === 'free' || user?.plan === 'Free') && (
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.35, duration: 0.3 }}
-          className="p-6 rounded-2xl bg-gradient-to-br from-green-500/10 to-emerald-500/10 border border-green-500/20"
-        >
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-green-500/20 flex items-center justify-center flex-shrink-0">
-                <Trophy className="w-6 h-6 text-green-600" />
-              </div>
-              <div>
-                <h3 className="font-semibold text-base md:text-lg">
-                  {t('dashboard.upgradeBanner.title', 'Nâng cấp lên Pro')}
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  {t('dashboard.upgradeBanner.description', 'Mở khóa không giới hạn tài liệu và tính năng AI chuyên sâu')}
-                </p>
-              </div>
-            </div>
-            <Button className="bg-green-600 hover:bg-green-700 text-white flex-shrink-0" asChild>
-              <Link to={PATHS.SETTINGS.SUBSCRIPTION}>
-                <Sparkles className="w-4 h-4 mr-2" />
-                {t('common.upgradeNow', 'Nâng cấp ngay')}
-              </Link>
-            </Button>
-          </div>
-        </motion.div>
-      )}
+
     </div>
   );
 }

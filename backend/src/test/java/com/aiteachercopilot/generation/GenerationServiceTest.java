@@ -714,9 +714,18 @@ public class GenerationServiceTest {
     // [BE-027] Content Regeneration API with Version Lineage Unit Tests
     // =========================================================================
 
+    private void stubRegeneration(String endpoint, Mono<Map<String, Object>> result) {
+        doReturn(requestBodyUriSpec).when(aiServiceWebClient).post();
+        doReturn(requestBodySpec).when(requestBodyUriSpec).uri(eq(endpoint));
+        doReturn(requestHeadersSpec).when(requestBodySpec).bodyValue(any());
+        doReturn(responseSpec).when(requestHeadersSpec).retrieve();
+        doReturn(result).when(responseSpec).bodyToMono(any(ParameterizedTypeReference.class));
+    }
+
     @Test
     @DisplayName("regenerateContent creates version 2 with parentId pointing to root [BE-027]")
     void shouldRegenerateContentCreatingVersion2WithRootParentId() {
+        stubRegeneration("/generation/quiz", Mono.just(Map.of("data", Map.of("questions", List.of("Nội dung mới")))));
         UUID rootId = UUID.randomUUID();
         GeneratedContent v1 = GeneratedContent.builder()
                 .id(rootId)
@@ -774,6 +783,7 @@ public class GenerationServiceTest {
     @Test
     @DisplayName("regenerateContent from child version creates version 3 with root parentId [BE-027]")
     void shouldRegenerateFromChildVersionCreatingVersion3WithSameRootParent() {
+        stubRegeneration("/generation/lesson-plan", Mono.just(Map.of("data", Map.of("sections", List.of("Nội dung mới")))));
         UUID rootId = UUID.randomUUID();
         UUID v2Id = UUID.randomUUID();
 
@@ -830,6 +840,7 @@ public class GenerationServiceTest {
     @Test
     @DisplayName("regenerateContent from v1 when v2 exists creates version 3 without version collision [BE-027]")
     void shouldRegenerateFromV1WhenV2ExistsCreatingVersion3WithoutCollision() {
+        stubRegeneration("/generation/lesson-plan", Mono.just(Map.of("data", Map.of("sections", List.of("Nội dung mới")))));
         UUID rootId = UUID.randomUUID();
         GeneratedContent v1 = GeneratedContent.builder()
                 .id(rootId)
@@ -856,6 +867,21 @@ public class GenerationServiceTest {
 
         assertThat(result.getVersion()).isEqualTo(3);
         assertThat(result.getParentId()).isEqualTo(rootId);
+    }
+
+    @Test
+    void shouldKeepOriginalVersionWhenAiReturnsNoContent() {
+        UUID id = UUID.randomUUID();
+        GeneratedContent original = GeneratedContent.builder()
+                .id(id).workspaceId(workspaceId).contentType("QUIZ").version(1).build();
+        when(generatedContentRepository.findById(id)).thenReturn(Optional.of(original));
+        when(generatedContentRepository.findByParentIdOrderByVersionAsc(id)).thenReturn(List.of());
+        stubRegeneration("/generation/quiz", Mono.just(Map.of()));
+
+        assertThatThrownBy(() -> generationService.regenerateContent(workspaceId, id, userId, "Làm rõ đề"))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class)
+                .hasMessageContaining("EMPTY_GENERATION");
+        verify(generatedContentRepository, never()).save(any(GeneratedContent.class));
     }
 
     @Test

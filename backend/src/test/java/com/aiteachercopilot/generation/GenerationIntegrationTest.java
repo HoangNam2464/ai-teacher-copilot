@@ -671,6 +671,17 @@ public class GenerationIntegrationTest {
                 .version(1)
                 .build());
 
+        WebClient.RequestBodyUriSpec requestBodyUriSpec = mock(WebClient.RequestBodyUriSpec.class);
+        WebClient.RequestBodySpec requestBodySpec = mock(WebClient.RequestBodySpec.class);
+        WebClient.RequestHeadersSpec<?> requestHeadersSpec = mock(WebClient.RequestHeadersSpec.class);
+        WebClient.ResponseSpec responseSpec = mock(WebClient.ResponseSpec.class);
+        doReturn(requestBodyUriSpec).when(aiServiceWebClient).post();
+        doReturn(requestBodySpec).when(requestBodyUriSpec).uri("/generation/quiz");
+        doReturn(requestHeadersSpec).when(requestBodySpec).bodyValue(any());
+        doReturn(responseSpec).when(requestHeadersSpec).retrieve();
+        doReturn(Mono.just(Map.of("data", Map.of("topic", "Hàm số bậc hai", "total_questions", 8))))
+                .when(responseSpec).bodyToMono(any(ParameterizedTypeReference.class));
+
         RegenerateRequestDto regenerateDto = new RegenerateRequestDto("Bổ sung thêm 3 câu vận dụng thực tế");
 
         mockMvc.perform(post("/workspaces/" + workspaceA.getId() + "/generation/" + v1.getId() + "/regenerate")
@@ -700,6 +711,7 @@ public class GenerationIntegrationTest {
         assertThat(v2.getParentId()).isEqualTo(v1.getId());
         assertThat(v2.getReviewStatus()).isEqualTo("DRAFT");
         assertThat(v2.getPromptInput()).contains("[Refinement]: Bổ sung thêm 3 câu vận dụng thực tế");
+        assertThat(v2.getContentData()).containsEntry("total_questions", 8);
     }
 
     @Test

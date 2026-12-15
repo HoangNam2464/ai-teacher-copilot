@@ -135,6 +135,7 @@
     "workspaceBtn": "Không gian làm việc"
   },
   "hero": {
+    "previewLabel": "Bản minh họa",
     "badge": "Trợ lý AI dành riêng cho Giáo Viên K-12",
     "titleLine1": "Ghi Chú,",
     "titleLine2": "Đạt Điểm Cao Trong Mọi Kỳ Thi.",
@@ -269,6 +270,7 @@
     }
   },
   "howItWorks": {
+    "simulationNotice": "Mô phỏng minh họa, không xử lý tệp thật",
     "badge": "Quy Trình Hoạt Động",
     "title": "Từ tài liệu đến bài giảng",
     "titleHighlight": "trong 4 bước đơn giản",
@@ -1030,7 +1032,25 @@
     "comparePlans": "So sánh tất cả các kế hoạch"
   },
   "analytics": {
-    "title": "Phân tích",
+    "title": "Thống kê không gian làm việc",
+    "selectWorkspace": "Chọn không gian làm việc để xem hoạt động.",
+    "loadError": "Không tải được một phần dữ liệu của không gian làm việc.",
+    "workspaceActivity": "Tài liệu và nội dung đã tạo",
+    "activityCalendar": "Lịch hoạt động",
+    "sourceGroundingChart": "Độ bám sát tài liệu",
+    "aiInteractionChart": "Thời lượng tương tác với AI",
+    "measurementUnavailable": "Chưa có dữ liệu đo lường.",
+    "noWorkspaceActivity": "Chưa có hoạt động trong khoảng thời gian này.",
+    "bloomDistribution": "Phân bố Bloom trong câu hỏi đã tạo",
+    "noBloomData": "Chưa có câu hỏi được gán mức độ Bloom trong khoảng thời gian này.",
+    "bloomLevels": {
+      "Remember": "Nhận biết",
+      "Understand": "Thông hiểu",
+      "Apply": "Vận dụng",
+      "Analyze": "Phân tích",
+      "Evaluate": "Đánh giá",
+      "Create": "Sáng tạo"
+    },
     "subtitle": "Theo dõi tiến trình học tập của bạn",
     "studyTime": "Thời gian học",
     "cardsReviewed": "Thẻ đã xem",
@@ -2900,6 +2920,9 @@
     "paymentError": "Không thể xử lý thanh toán. Vui lòng thử lại."
   },
   "manageSubscriptionPage": {
+    "currentPlanLabel": "Gói hiện tại",
+    "planLoadError": "Không tải được gói hiện tại.",
+    "billingUnavailable": "Tính năng thanh toán trực tuyến chưa khả dụng.",
     "backToPlans": "Quay lại các gói",
     "title": "Quản lý Đăng ký",
     "plan": "Gói {{name}}",
@@ -3732,7 +3755,7 @@
   "studyHeatmap": {
     "less": "Ít hơn",
     "more": "Nhiều hơn",
-    "sessions": "{{count}} buổi học",
+    "activities": "{{count}} hoạt động",
     "on": "vào",
     "months": {
       "jan": "Th1",
@@ -4625,6 +4648,7 @@
     "physicalEducation": "Thể Dục"
   },
   "features": {
+    "simulationNotice": "Mô phỏng minh họa",
     "badge": "Tính Năng Cốt Lõi",
     "title": "Mọi công cụ giáo viên cần để",
     "titleHighlight": "giảng dạy hiệu quả",

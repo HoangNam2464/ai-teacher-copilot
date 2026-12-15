@@ -10,14 +10,12 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription } from '@/components/ui/Alert';
 import { Eye, EyeOff, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
-import { GoogleIcon, AppleIcon } from '@/components/ui/Icons';
+import { GoogleIcon } from '@/components/ui/Icons';
 import { validateEmail } from '@/utils/validators';
 import { PATHS } from '@/routes/paths';
 import { cn } from '@/lib/utils';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
-const APPLE_CLIENT_ID = import.meta.env.VITE_APPLE_CLIENT_ID || '';
-const APPLE_REDIRECT_URI = import.meta.env.VITE_APPLE_REDIRECT_URI || window.location.origin;
 
 export function LoginForm() {
   const { t } = useTranslation();
@@ -30,7 +28,6 @@ export function LoginForm() {
   const [fieldErrors, setFieldErrors] = useState({});
 
   const [googleReady, setGoogleReady] = useState(false);
-  const [appleReady, setAppleReady] = useState(false);
   const googleBtnRef = useRef(null);
 
   const { setAuth } = useAuth();
@@ -84,35 +81,6 @@ export function LoginForm() {
     }
   }, []);
 
-  // Initialize Apple Sign-In SDK
-  useEffect(() => {
-    if (!APPLE_CLIENT_ID) return;
-
-    const initApple = () => {
-      if (window.AppleID?.auth) {
-        window.AppleID.auth.init({
-          clientId: APPLE_CLIENT_ID,
-          scope: 'name email',
-          redirectURI: APPLE_REDIRECT_URI,
-          usePopup: true,
-        });
-        setAppleReady(true);
-      }
-    };
-
-    if (!document.getElementById('apple-signin-script')) {
-      const script = document.createElement('script');
-      script.id = 'apple-signin-script';
-      script.src = 'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js';
-      script.async = true;
-      script.defer = true;
-      script.onload = initApple;
-      document.body.appendChild(script);
-    } else {
-      initApple();
-    }
-  }, []);
-
   const handleGoogleCallback = async (response) => {
     setSocialLoading('google');
     setError(null);
@@ -158,42 +126,6 @@ export function LoginForm() {
       window.google.accounts.id.prompt();
     } catch (e) {
       console.warn('Google prompt:', e);
-    }
-  };
-
-  const handleAppleSignIn = async () => {
-    if (!APPLE_CLIENT_ID || !appleReady || !window.AppleID?.auth) {
-      return;
-    }
-
-    setSocialLoading('apple');
-    setError(null);
-
-    try {
-      const response = await window.AppleID.auth.signIn();
-      const idToken = response?.authorization?.id_token;
-      const fullName = response?.user?.name
-        ? `${response.user.name.firstName || ''} ${response.user.name.lastName || ''}`.trim()
-        : null;
-
-      const res = await authService.appleAuth(idToken, fullName);
-      const authData = res?.data || res;
-      const token = authData?.token || authData?.accessToken;
-      if (token) {
-        setAuth(token, {
-          email: authData.email,
-          fullName: authData.fullName,
-          role: authData.role || 'TEACHER',
-        });
-      }
-      const hasCompletedOnboarding = localStorage.getItem('onboarding_completed') === 'true';
-      navigate(hasCompletedOnboarding ? PATHS.DASHBOARD : PATHS.ONBOARDING);
-    } catch (err) {
-      if (err?.error !== 'popup_closed_by_user') {
-        setError(authErrorKey(err, 'auth.login.appleFailed'));
-      }
-    } finally {
-      setSocialLoading('');
     }
   };
 
@@ -245,7 +177,7 @@ export function LoginForm() {
 
   return (
     <div className="space-y-6">
-      {/* Social Login Buttons: Google & Apple (Template Standard) */}
+      {/* Google sign-in */}
       <div className="flex justify-center gap-4">
         {/* Google */}
         <div className="relative w-14 h-14">
@@ -272,22 +204,6 @@ export function LoginForm() {
           />
         </div>
 
-        {/* Apple */}
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          className="w-14 h-14 p-0 rounded-xl transition-all duration-200 hover:scale-105 bg-black hover:bg-gray-900 text-white shadow-sm"
-          onClick={handleAppleSignIn}
-          disabled={isLoading || socialLoading !== ''}
-          title={t('auth.login.continueWithApple')}
-        >
-          {socialLoading === 'apple' ? (
-            <Loader2 className="h-5 w-5 animate-spin text-white" />
-          ) : (
-            <AppleIcon size={22} />
-          )}
-        </Button>
       </div>
 
       {/* Divider */}

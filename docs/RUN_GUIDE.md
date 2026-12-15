@@ -11,21 +11,21 @@ Toàn bộ **5 dịch vụ** (PostgreSQL 16 + pgvector, MinIO, FastAPI AI, Sprin
 
 ### 1. Lệnh khởi chạy:
 ```bash
-docker compose -f docker-compose.full.yml up --build -d
+docker compose up -d --build --wait
 ```
 
 ### 2. Địa chỉ truy cập các dịch vụ:
 | Dịch vụ | Địa chỉ URL | Ghi chú |
 |---|---|---|
 | 🖥️ **Frontend Web Client** | **`http://localhost:3000`** | Giao diện React phục vụ qua Nginx |
-| 🛡️ **Spring Boot Backend** | `http://localhost:8080/api` | REST API Gateway |
-| 🧠 **FastAPI AI Engine** | `http://localhost:8000` | AI RAG Service nội bộ |
-| 🗄️ **MinIO S3 Console** | `http://localhost:9001` | Quản lý file (User: `minioadmin` / Pass: `changeme_minio_password`) |
-| 🐘 **PostgreSQL pgvector** | `localhost:5432` | Database & Vector Embeddings |
+| 🛡️ **Spring Boot Backend** | `http://localhost:8081/api` | REST API Gateway |
+| 🧠 **FastAPI AI Engine** | `http://localhost:8001` | AI RAG Service nội bộ |
+| 🗄️ **MinIO S3 Console** | `http://localhost:9003` | Quản lý file (User: `minioadmin` / Pass: `changeme_minio_password`) |
+| 🐘 **PostgreSQL pgvector** | `localhost:5433` | Database & Vector Embeddings |
 
 ### 3. Lệnh dừng hệ thống:
 ```bash
-docker compose -f docker-compose.full.yml down
+docker compose down
 ```
 
 ---
@@ -37,7 +37,7 @@ Cần mở 4 cửa sổ Terminal riêng biệt:
 
 ### Terminal 1: Infrastructure (Docker Database & MinIO)
 ```bash
-docker compose up -d
+docker compose --env-file .env -p ai-teacher-copilot -f infrastructure/docker-compose/docker-compose.dev.yml up -d
 ```
 *(Đợi 5 giây cho PostgreSQL và MinIO sẵn sàng)*
 
@@ -75,16 +75,16 @@ npm run dev
 ### 1. Xem Log lỗi của Docker:
 ```bash
 # Xem log toàn bộ
-docker compose -f docker-compose.full.yml logs -f
+docker compose logs -f
 
 # Xem log riêng 1 dịch vụ (vd: backend hoặc ai-service)
-docker compose -f docker-compose.full.yml logs -f backend
-docker compose -f docker-compose.full.yml logs -f ai-service
+docker compose logs -f backend
+docker compose logs -f ai-service
 ```
 
 ### 2. Xóa sạch dữ liệu Database để reset từ đầu:
 ```bash
-docker compose -f docker-compose.full.yml down -v
+docker compose down -v
 ```
 
 ---

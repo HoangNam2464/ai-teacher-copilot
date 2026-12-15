@@ -10,10 +10,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -572,52 +574,32 @@ public class GenerationService {
         String combinedInstructions = (parent.getPromptInput() != null ? parent.getPromptInput() : "")
                 + (instructions != null && !instructions.isBlank() ? "\n[Refinement]: " + instructions.trim() : "");
 
-        Map<String, Object> contentData = parent.getContentData() != null
-                ? new HashMap<>(parent.getContentData())
-                : new HashMap<>();
+        String endpoint = "QUIZ".equalsIgnoreCase(parent.getContentType())
+                ? "/generation/quiz"
+                : ("RUBRIC".equalsIgnoreCase(parent.getContentType())
+                        ? "/generation/rubric"
+                        : "/generation/lesson-plan");
 
-        // If AI Service is configured and instructions are provided, attempt AI re-prompting
-        if (aiServiceWebClient != null && instructions != null && !instructions.isBlank()) {
-            try {
-                String endpoint = "QUIZ".equalsIgnoreCase(parent.getContentType())
-                        ? "/generation/quiz"
-                        : ("RUBRIC".equalsIgnoreCase(parent.getContentType())
-                                ? "/generation/rubric"
-                                : "/generation/lesson-plan");
+        Map<String, Object> aiRequest = new HashMap<>();
+        aiRequest.put("workspace_id", workspaceId.toString());
+        aiRequest.put("subject", parent.getSubject() != null ? parent.getSubject() : "");
+        aiRequest.put("grade_level", parent.getGradeLevel() != null ? parent.getGradeLevel() : "");
+        aiRequest.put("topic", parent.getTopic() != null ? parent.getTopic() : parent.getTitle());
+        aiRequest.put("instructions", combinedInstructions);
 
-                Map<String, Object> aiRequest = new HashMap<>();
-                aiRequest.put("workspace_id", workspaceId.toString());
-                aiRequest.put("subject", parent.getSubject() != null ? parent.getSubject() : "");
-                aiRequest.put("grade_level", parent.getGradeLevel() != null ? parent.getGradeLevel() : "");
-                aiRequest.put("topic", parent.getTopic() != null ? parent.getTopic() : parent.getTitle());
-                aiRequest.put("instructions", combinedInstructions);
+        Map<String, Object> responseBody = aiServiceWebClient.post()
+                .uri(endpoint)
+                .bodyValue(aiRequest)
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
+                .block();
 
-                Map<String, Object> responseBody = aiServiceWebClient.post()
-                        .uri(endpoint)
-                        .bodyValue(aiRequest)
-                        .retrieve()
-                        .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
-                        .block();
-
-                if (responseBody != null) {
-                    if (responseBody.get("data") instanceof Map<?, ?> dataMap) {
-                        contentData = new HashMap<>();
-                        for (Map.Entry<?, ?> entry : dataMap.entrySet()) {
-                            contentData.put(String.valueOf(entry.getKey()), entry.getValue());
-                        }
-                    } else if (responseBody.get("contentData") instanceof Map<?, ?> cdMap) {
-                        contentData = new HashMap<>();
-                        for (Map.Entry<?, ?> entry : cdMap.entrySet()) {
-                            contentData.put(String.valueOf(entry.getKey()), entry.getValue());
-                        }
-                    } else if (!responseBody.isEmpty() && !responseBody.containsKey("error")) {
-                        contentData = responseBody;
-                    }
-                }
-            } catch (Exception e) {
-                log.info("AI service re-prompting skipped or not available during regeneration ({}), preserving parent contentData", e.getMessage());
-            }
+        if (responseBody == null || !(responseBody.get("data") instanceof Map<?, ?> generatedData)
+                || generatedData.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "EMPTY_GENERATION");
         }
+        Map<String, Object> contentData = new HashMap<>();
+        generatedData.forEach((key, value) -> contentData.put(String.valueOf(key), value));
 
         GeneratedContent newContent = GeneratedContent.builder()
                 .workspaceId(workspaceId)

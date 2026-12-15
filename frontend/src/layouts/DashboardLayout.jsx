@@ -17,7 +17,6 @@ import {
   Menu,
   X,
   CreditCard,
-  Sparkles,
   FileText,
   Brain,
   History,
@@ -125,24 +124,6 @@ export function DashboardLayout({ children }) {
 
           {/* Bottom section */}
           <div className="flex-shrink-0 p-4 pt-0 space-y-3">
-            {/* Pro upgrade banner */}
-            {(!user?.plan || user?.plan === 'free') && (
-              <div className="p-4 rounded-xl bg-gradient-to-br from-green-500/10 to-emerald-500/10 border border-green-500/20">
-                <div className="flex items-center gap-2 mb-2">
-                  <Sparkles className="w-4 h-4 text-green-500" />
-                  <span className="text-sm font-medium">{t('common.upgradeToPro')}</span>
-                </div>
-                <p className="text-xs text-muted-foreground mb-3">
-                  {t('dashboard.upgradeBanner.unlockDescription')}
-                </p>
-                <Button size="sm" className="w-full bg-green-500 hover:bg-green-600 text-white font-medium" asChild>
-                  <Link to={PATHS.SETTINGS.SUBSCRIPTION} onClick={() => setSidebarOpen(false)}>
-                    {t('common.upgrade')}
-                  </Link>
-                </Button>
-              </div>
-            )}
-
             {/* Settings link */}
             <Link
               to={PATHS.SETTINGS.ROOT}

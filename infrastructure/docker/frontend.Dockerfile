@@ -10,7 +10,8 @@ RUN npm ci
 COPY . .
 ARG VITE_API_URL=/api
 ENV VITE_API_URL=$VITE_API_URL
-RUN npm run build
+ARG GOOGLE_CLIENT_ID
+RUN if [ -n "$GOOGLE_CLIENT_ID" ]; then export VITE_GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID"; fi && npm run build
 
 # ==============================================================================
 # Stage 2: Hardened Non-Root Nginx Runtime (HTTP/HTTPS + Security Headers) [OPS-007]

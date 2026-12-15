@@ -41,12 +41,12 @@ function AnimatedDemo() {
     { icon: BookOpen, labelKey: 'hero.demo.output1', color: 'text-amber-500', bg: 'from-amber-500/20 to-orange-500/20' },
     { icon: FileText, labelKey: 'hero.demo.output2', color: 'text-rose-500', bg: 'from-rose-500/20 to-pink-500/20' },
     { icon: Star, labelKey: 'hero.demo.output3', color: 'text-blue-500', bg: 'from-blue-500/20 to-cyan-500/20' },
-    { icon: GraduationCap, labelKey: 'hero.demo.output4', color: 'text-violet-500', bg: 'from-violet-500/20 to-purple-500/20' },
+    { icon: GraduationCap, labelKey: 'hero.demo.output4', color: 'text-emerald-600', bg: 'from-emerald-500/20 to-green-500/20' },
   ];
 
   const stepColors = [
     { bg: 'from-blue-500 to-cyan-500', text: 'text-blue-500', dot: 'bg-blue-500' },
-    { bg: 'from-violet-500 to-purple-500', text: 'text-violet-500', dot: 'bg-violet-500' },
+    { bg: 'from-emerald-600 to-green-500', text: 'text-emerald-600', dot: 'bg-emerald-500' },
     { bg: 'from-amber-500 to-orange-500', text: 'text-amber-500', dot: 'bg-amber-500' },
     { bg: 'from-green-500 to-emerald-500', text: 'text-green-500', dot: 'bg-green-500' },
   ];
@@ -57,7 +57,7 @@ function AnimatedDemo() {
     t('hero.demo.stepGenerate'),
     t('hero.demo.stepComplete'),
   ];
-  const stepDots = ['bg-blue-500', 'bg-violet-500', 'bg-amber-500', 'bg-green-500'];
+  const stepDots = ['bg-blue-500', 'bg-emerald-500', 'bg-amber-500', 'bg-green-500'];
 
   useEffect(() => {
     let cancelled = false;
@@ -150,7 +150,7 @@ function AnimatedDemo() {
                 <div className="w-5 h-5 rounded bg-gradient-to-br from-emerald-500 to-green-500 flex items-center justify-center">
                   <Sparkles className="w-3 h-3 text-white" />
                 </div>
-                <span className="text-sm font-semibold bg-gradient-to-r from-emerald-600 to-green-500 bg-clip-text text-transparent">
+                <span className="text-sm font-semibold text-green-700 dark:text-green-400">
                   AI Teacher Copilot
                 </span>
               </div>
@@ -289,7 +289,7 @@ function AnimatedDemo() {
                 className="space-y-3"
               >
                 <p className="text-xs text-muted-foreground flex items-center gap-2">
-                  <Loader2 className="w-3 h-3 text-violet-500 animate-spin" />
+                  <Loader2 className="w-3 h-3 text-emerald-600 animate-spin" />
                   {t('hero.demo.analyzing')}
                 </p>
                 {analyzeItems.map((item, i) => (
@@ -298,10 +298,10 @@ function AnimatedDemo() {
                       <motion.div
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
-                        className="flex items-center gap-3 p-3 rounded-lg bg-violet-500/5 border border-violet-500/15"
+                        className="flex items-center gap-3 p-3 rounded-lg bg-emerald-500/5 border border-violet-500/15"
                       >
-                        <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center">
-                          <item.icon className="w-4 h-4 text-violet-500" />
+                        <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                          <item.icon className="w-4 h-4 text-emerald-600" />
                         </div>
                         <span className="text-sm font-medium flex-1">{t(item.labelKey)}</span>
                         <Check className="w-4 h-4 text-emerald-500" />
@@ -394,12 +394,6 @@ export function HeroSection() {
   const { t } = useTranslation();
   const { isAuthenticated } = useAuth();
 
-  const stats = [
-    { value: t('hero.stats.stat1Value'), label: t('hero.stats.stat1Label') },
-    { value: t('hero.stats.stat2Value'), label: t('hero.stats.stat2Label') },
-    { value: t('hero.stats.stat3Value'), label: t('hero.stats.stat3Label') },
-  ];
-
   return (
     <section className="relative overflow-hidden pt-24 lg:pt-32 pb-16 lg:pb-24">
       {/* Background */}
@@ -434,7 +428,7 @@ export function HeroSection() {
               className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight tracking-tight"
             >
               {t('hero.titlePrefix')}{' '}
-              <span className="bg-gradient-to-r from-emerald-600 to-green-500 bg-clip-text text-transparent">
+              <span className="text-green-700 dark:text-green-400">
                 {t('hero.titleHighlight')}
               </span>{' '}
               {t('hero.titleSuffix')}
@@ -482,22 +476,7 @@ export function HeroSection() {
               )}
             </motion.div>
 
-            {/* Stats */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.4 }}
-              className="flex flex-col sm:flex-row gap-6 pt-4 border-t border-border"
-            >
-              {stats.map((stat, i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <div>
-                    <p className="text-2xl font-bold text-emerald-600">{stat.value}</p>
-                    <p className="text-sm text-muted-foreground">{stat.label}</p>
-                  </div>
-                </div>
-              ))}
-            </motion.div>
+
           </div>
 
           {/* Right Column - Demo */}
@@ -507,6 +486,7 @@ export function HeroSection() {
             transition={{ duration: 0.7, delay: 0.2 }}
             className="relative"
           >
+            <p className="mb-2 text-sm text-muted-foreground">{t('hero.previewLabel')}</p>
             <AnimatedDemo />
           </motion.div>
         </div>
