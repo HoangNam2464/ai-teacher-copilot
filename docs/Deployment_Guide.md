@@ -1,6 +1,6 @@
 # AI Teacher Copilot — Hướng Dẫn Triển Khai DevOps & Bảng Tra Cứu Biến Môi Trường (`[OPS-012]`)
 
-> **Phạm vi**: Triển khai 1-Click Production (`docker-compose.prod.yml`), All-in-One Local Demo (`docker-compose.full.yml`), chế độ phát triển Hot-Reload, tự động sao lưu Cron và bảng tra cứu đầy đủ biến môi trường.
+> **Phạm vi**: Triển khai 1-Click Production (`docker-compose.prod.yml`), Local Docker Compose (`docker-compose.yml`), chế độ phát triển Hot-Reload, tự động sao lưu Cron và bảng tra cứu đầy đủ biến môi trường.
 
 ---
 
@@ -55,12 +55,12 @@ docker compose --env-file .env \
 - **TLS local demo** (`ATC_TLS_MODE=local-demo`, mặc định): chỉ sử dụng cho kiểm thử cục bộ; nếu chưa có cả hai file chứng chỉ/khóa, entrypoint sinh chứng chỉ self-signed có SAN localhost. Không phải chứng chỉ tin cậy công khai.
 - **TLS public**: đặt `ATC_TLS_MODE=public`, `ATC_TLS_HOSTNAME=<tên miền thật>`, `FRONTEND_URL=https://<tên miền thật>` và `CORS_ALLOWED_ORIGINS=https://<tên miền thật>`. Cung cấp full chain của CA được hệ điều hành tin cậy (ví dụ Let's Encrypt) tại `/etc/nginx/ssl/server.crt` và private key tại `/etc/nginx/ssl/server.key` (volume `prod_nginx_ssl`, đọc được bởi UID 101, không public key riêng). Container từ chối khởi chạy nếu thiếu file, chuỗi CA/hostname không hợp lệ hoặc `nginx -t` thất bại. Kiểm thử bằng `curl https://<tên miền thật>/healthz` **không dùng `-k`**. Cloudflare Origin CA không phải chứng chỉ trình duyệt tin cậy trực tiếp. Cấu hình DNS, cấp và gia hạn chứng chỉ là trách nhiệm vận hành trên VPS.
 
-### Bước 2B: Khởi chạy All-in-One Local Demo / Kiểm thử Trực tiếp Các Service (`docker-compose.full.yml`)
-Dùng khi cần truy cập trực tiếp từng cổng host để debug cục bộ:
+### Bước 2B: Chạy toàn bộ ứng dụng bằng Docker trên máy local
+Chạy từ thư mục gốc sau khi chuẩn bị `.env`:
 ```bash
-docker compose -f docker-compose.full.yml up -d --build
+docker compose up -d --build --wait
 ```
-- Web UI: `http://localhost:3000` | Backend: `http://localhost:8081/api` | FastAPI: `http://localhost:8001` | Postgres: `localhost:5433` | MinIO Console: `http://localhost:9003`.
+- Giao diện và REST API qua `https://localhost:21443`. Email kiểm thử trong Mailpit tại `http://localhost:21825`.
 
 ---
 

@@ -10,7 +10,7 @@
 | Môi trường | Swagger UI (Trực quan) | OpenAPI 3.0 JSON Spec |
 | --- | --- | --- |
 | **Production (`docker-compose.prod.yml`)** | `https://localhost/api/swagger-ui/index.html` | `https://localhost/api/v3/api-docs` |
-| **Local Full Docker (`docker-compose.full.yml`)** | `http://localhost:8081/api/swagger-ui/index.html` | `http://localhost:8081/api/v3/api-docs` |
+| **Local Docker (`docker-compose.yml`)** | `https://localhost:21443/api/swagger-ui/index.html` | `https://localhost:21443/api/v3/api-docs` |
 | **Local Dev (`mvnw spring-boot:run`)** | `http://localhost:8080/api/swagger-ui/index.html` | `http://localhost:8080/api/v3/api-docs` |
 
 ---
